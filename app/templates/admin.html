@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manage your registry</title><meta name="csrf" content="{{ csrf }}"><link rel="icon" href="/favicon.svg?v={{ icon }}">
+<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}"></head>
+<body><header class="bar"><strong>RegistryBoard</strong>
+<nav role="tablist">{% for k, n in [('stores','Stores'),('gifts','Gifts'),('look','Look'),('brand','Branding'),('settings','Settings')] %}<button role="tab" id="tab-{{ k }}" data-tab="{{ k }}" aria-controls="main">{{ n }}</button>{% endfor %}</nav>
+<a href="/" target="_blank">View page</a><form method="post" action="/logout"><button class="plain">Sign out</button></form></header>
+<div class="shell"><main id="main" role="tabpanel" tabindex="-1"></main>
+<aside id="side" hidden><div class="sizes"><button data-w="wide" aria-pressed="true">Computer</button><button data-w="phone" aria-pressed="false">Phone</button></div><div class="frame"><iframe title="Preview of your page" src="about:blank"></iframe></div></aside></div>
+<div class="savebar" id="savebar" hidden><span>You have unsaved changes</span><button class="plain" id="undo">Undo</button><button class="primary" id="save">Save changes</button></div>
+<div id="toast" role="status" hidden></div>
+<footer class="ver">Version {{ version }}</footer>
+<script type="application/json" id="boot">{{ boot|tojson }}</script><script src="{{ url_for('static', filename='admin.js') }}" defer></script></body></html>

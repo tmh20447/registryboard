@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>RegistryBoard</Name>
+  <Repository>ghcr.io/tmh20447/registryboard:latest</Repository>
+  <Registry>https://github.com/tmh20447/registryboard/pkgs/container/registryboard</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/tmh20447/registryboard/issues</Support>
+  <Project>https://github.com/tmh20447/registryboard</Project>
+  <ReadMe>https://raw.githubusercontent.com/tmh20447/registryboard/main/README.md</ReadMe>
+  <Overview>Puts all of your gift registries on one page that you host yourself. Paste the share links from Amazon, Walmart, Target, Babylist or any other store, and guests see a single list of what is still needed. Gifts drop off after they are bought, for every store that shows purchase counts. For baby showers, weddings, birthdays, housewarmings and holidays. Comes with 12 themes, 6 layouts, 4 headers, custom colors and CSS, a monogram maker, logo and favicon options, a countdown, search and filters, an optional guest password, and Pinterest boards as gift ideas. Everything is set up in the web page.</Overview>
+  <Category>HomeAutomation: Productivity: Tools:Utilities</Category>
+  <WebUI>http://[IP]:[PORT:8080]/admin</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/tmh20447/registryboard/main/templates/registryboard.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/tmh20447/registryboard/main/icon.png</Icon>
+  <Screenshot>https://raw.githubusercontent.com/tmh20447/registryboard/main/docs/screenshots/themes.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/tmh20447/registryboard/main/docs/screenshots/page.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/tmh20447/registryboard/main/docs/screenshots/admin.png</Screenshot>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <ExtraSearchTerms>gift registry baby registry wedding registry wishlist wish list amazon walmart target babylist birthday shower</ExtraSearchTerms>
+  <License>MIT</License>
+  <Changes>See https://github.com/tmh20447/registryboard/releases</Changes>
+  <Date>2026-12-27</Date>
+  <MinVer>6.12</MinVer>
+  <Config Name="WebUI Port" Target="8080" Default="8385" Mode="tcp" Description="Port for the registry page. The admin is at /admin." Type="Port" Display="always" Required="true" Mask="false">8385</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/registryboard" Mode="rw" Description="Settings, uploaded pictures and the saved gift list." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/registryboard</Config>
+  <Config Name="Registry links (optional)" Target="REGISTRY_URLS" Default="" Description="Share links to fill in on the setup page, separated by commas. You can also just paste them there." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Reverse proxy secret (optional)" Target="PROXY_SECRET" Default="" Description="Lets Authentik or another sign-in proxy open the admin without a second login. Your proxy must send this value in an X-RegistryBoard-Proxy header together with X-authentik-username. Leave blank to use the built-in password." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="PUID" Target="PUID" Default="99" Description="User that owns the data folder." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Description="Group that owns the data folder." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>

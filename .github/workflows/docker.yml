@@ -1,0 +1,83 @@
+name: Test, build and publish
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'templates/**', 'ca_profile.xml', 'icon.*']
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/registryboard
+          tags: |
+            type=raw,value=edge,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: rb:test
+          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run the tests inside the image
+        run: docker run --rm --user 0 -v "$PWD/tests:/opt/registryboard/tests:ro" --entrypoint sh rb:test -c "pip install -q pytest && python -m pytest -q -p no:cacheprovider"
+
+      - name: Start it the way Unraid does and check it
+        run: |
+          mkdir data
+          docker run -d --name rb -p 8385:8080 -v "$PWD/data:/data" rb:test
+          for i in $(seq 30); do curl -fs localhost:8385/health && break; sleep 1; done
+          curl -fs -L localhost:8385/ | grep -q "Set up your registry page"
+          curl -fs -c jar -o /dev/null -d "title=Smoke&password=smoketest1&password2=smoketest1&theme=coast" localhost:8385/setup
+          curl -fs localhost:8385/ | grep -q "<h1>Smoke</h1>"
+          sleep 5; curl -fs --retry 5 --retry-all-errors localhost:8385/icon.png | file - | grep -q "256 x 256"
+          test "$(stat -c %u:%g data/config.json)" = "99:100"
+          docker exec rb sh -c 'grep ^Uid: /proc/$(pgrep -f app.main | tail -1)/status 2>/dev/null || true'
+          docker logs rb
+
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag

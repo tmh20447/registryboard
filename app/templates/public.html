@@ -1,0 +1,85 @@
+{% macro card(i, bought=False) %}
+<article class="item{{ ' must' if i.must_have }}{{ ' bought' if bought }}" data-store="{{ i.source }}" data-group="{{ i.group }}" data-price="{{ i.value }}" data-must="{{ 1 if i.must_have else 0 }}" data-text="{{ (i.title ~ ' ' ~ i.group ~ ' ' ~ i.store_name)|lower }}">
+  <div class="pic">
+    {% if i.image %}<img src="{{ i.image }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+    {% else %}<span aria-hidden="true">{{ i.emoji or brand.emoji }}</span>{% endif %}
+    {% if i.must_have and not bought %}<b class="tag">Most wanted</b>{% elif i.group_gift and not bought %}<b class="tag alt">Group gift</b>{% endif %}
+  </div>
+  <div class="body">
+    <h3>{% if i.url %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer">{{ i.title }}</a>{% else %}{{ i.title }}{% endif %}</h3>
+    <p class="facts">
+      {% if opt.show_prices and i.price %}<span class="price">{{ i.price }}</span>{% endif %}
+      {% if opt.show_stores and i.store_name %}<span class="store"><i style="background:{{ i.color }}"></i>{{ i.store_name }}</span>{% endif %}
+      {% if i.requested > 1 and not bought %}<span>{{ i.needed }} of {{ i.requested }} still needed</span>{% endif %}
+      {% if i.contributed %}<span>{{ i.contributed }} given so far</span>{% endif %}
+    </p>
+    {% if bought %}<span class="got">Already bought</span>
+    {% elif i.buy_url %}<a class="buy" href="{{ i.buy_url }}" target="_blank" rel="noopener noreferrer">{{ opt.buy_label if not i.manual else 'View gift' }}<span class="sr">: {{ i.title }}</span></a>{% endif %}
+  </div>
+</article>
+{% endmacro %}
+{% set photo = look.photo and url_for('upload', name=look.photo) %}
+{% set header = 'centered' if look.header in ('cover', 'split') and not photo else look.header %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{ cfg.title }}</title>
+<meta name="description" content="{{ cfg.subtitle or 'Everything still needed, from every store, on one page.' }}">
+<meta property="og:title" content="{{ cfg.title }}">
+<meta property="og:description" content="{{ cfg.subtitle or 'Everything still needed, from every store, on one page.' }}">
+<meta property="og:image" content="{{ url_for('share', _external=True, v=version) }}">
+<meta name="theme-color" content="{{ look.colors.bg or '' }}">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v={{ version }}">
+<link rel="alternate icon" href="/icon.png?v={{ version }}">
+<link rel="apple-touch-icon" href="/icon.png?v={{ version }}">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='public.css') }}">
+<style>:root{ {{ vars }} }</style>
+{% if preview %}<style>{{ css }}</style>{% elif css_version %}<link rel="stylesheet" href="/custom.css?v={{ css_version }}">{% endif %}
+</head>
+<body data-theme="{{ look.theme }}" data-layout="{{ look.layout }}" data-header="{{ header }}" data-pattern="{{ pattern }}"{{ ' data-confetti' if cfg.confetti }}>
+<a class="skip" href="#gifts">Skip to the gifts</a>
+<header class="top"{% if header == 'cover' %} style="--photo:url('{{ photo }}')"{% endif %}>
+  <div class="wrap">
+    <div class="intro">
+      {% if brand.mode == 'logo' and brand.logo %}<img class="mark logo" src="{{ url_for('upload', name=brand.logo) }}" alt="{{ '' if brand.show_title else cfg.title }}" style="--size:{{ brand.logo_size }}px">
+      {% elif brand.mode == 'emoji' %}<span class="mark emoji" style="--size:{{ brand.logo_size }}px" aria-hidden="true">{{ brand.emoji }}</span>
+      {% elif brand.mode == 'monogram' %}<span class="mark" style="--size:{{ brand.logo_size }}px">{{ mark }}</span>{% endif %}
+      <div class="titles">
+        {% if cfg.badge %}<p class="badge">{{ cfg.badge }}</p>{% endif %}
+        <h1{% if not brand.show_title %} class="sr"{% endif %}>{{ cfg.title }}</h1>
+        {% if cfg.subtitle %}<p class="subtitle">{{ cfg.subtitle }}</p>{% endif %}
+        {% if when %}<p class="when">{{ when.label }}{% if when.days is not none %} <b>{{ 'Today!' if when.days == 0 else 'Tomorrow' if when.days == 1 else when.days ~ ' days to go' }}</b>{% endif %}</p>{% endif %}
+      </div>
+    </div>
+    {% if header == 'split' %}<img class="photo" src="{{ photo }}" alt="">{% endif %}
+  </div>
+</header>
+<main class="wrap" id="gifts">
+  {% if cfg.message %}<p class="message">{{ cfg.message }}</p>{% endif %}
+  {% if stores %}<nav class="stores" aria-label="Full registries">
+    {% for s in stores %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer"><i style="background:{{ s.color }}"></i>{{ s.name }}{% if s.count %} <span>{{ s.count }}</span>{% endif %}</a>{% endfor %}
+  </nav>{% endif %}
+  {% if needed %}
+  {% if opt.show_filters and needed|length > 5 %}<form class="filters" role="search" hidden>
+    <input type="search" name="q" placeholder="Search {{ needed|length }} gifts" aria-label="Search gifts">
+    {% if categories|length > 1 %}<select name="group" aria-label="Category"><option value="">All categories</option>{% for g in categories %}<option>{{ g }}</option>{% endfor %}</select>{% endif %}
+    {% if stores|length > 1 %}<select name="store" aria-label="Store"><option value="">All stores</option>{% for s in stores if s.count %}<option value="{{ s.key }}">{{ s.name }}</option>{% endfor %}</select>{% endif %}
+    {% if opt.show_prices %}<select name="price" aria-label="Price"><option value="">Any price</option><option value="0-25">Under $25</option><option value="25-50">$25 to $50</option><option value="50-100">$50 to $100</option><option value="100-1e9">$100 and up</option></select>{% endif %}
+    <select name="sort" aria-label="Sort"><option value="">Most wanted first</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option></select>
+  </form>{% endif %}
+  {% for g, items in groups.items() %}<section class="group">
+    {% if g and groups|length > 1 %}<h2>{{ g }}</h2>{% endif %}
+    <div class="items"{% if look.layout == 'shelves' %} tabindex="0" role="group" aria-label="{{ g or 'Gifts' }}"{% endif %}>{% for i in items %}{{ card(i) }}{% endfor %}</div>
+  </section>{% endfor %}
+  <p class="none" hidden>Nothing matches. <button type="button" class="clear">Clear the filters</button></p>
+  {% else %}<p class="empty">{% if done %}Everything has been bought. Thank you!{% elif stores %}The gift list is loading for the first time. Check back in a minute, or open a store above.{% else %}No gifts have been added yet.{% endif %}</p>{% endif %}
+  {% if opt.show_purchased and done %}<section class="group done"><h2>Already bought</h2><div class="items">{% for i in done %}{{ card(i, True) }}{% endfor %}</div></section>{% endif %}
+  {% if ideas %}<section class="ideas"><h2>{{ opt.ideas_title }}</h2><div>{% for i in ideas %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer"><img src="{{ i.image }}" alt="{{ i.title or 'Idea' }}" loading="lazy" referrerpolicy="no-referrer">{% if i.title %}<span>{{ i.title }}</span>{% endif %}</a>{% endfor %}</div></section>{% endif %}
+</main>
+<footer class="wrap">{% if cfg.footer %}<p>{{ cfg.footer }}</p>{% endif %}{% if updated %}<p>Checked with the stores <time data-t="{{ updated|int }}">recently</time></p>{% endif %}</footer>
+<script src="{{ url_for('static', filename='public.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+services:
+  registryboard:
+    image: ghcr.io/tmh20447/registryboard:latest
+    container_name: registryboard
+    ports: ["8385:8080"]
+    volumes: ["./data:/data"]
+    environment:
+      TZ: America/New_York
+    restart: unless-stopped
