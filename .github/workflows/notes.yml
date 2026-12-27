@@ -1,0 +1,27 @@
+name: Release notes
+
+# Copies each version's section of CHANGELOG.md into its GitHub release: seconds after a release
+# is published, and again whenever the changelog is edited.
+on:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, .github/workflows/notes.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release-notes
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/notes.py
