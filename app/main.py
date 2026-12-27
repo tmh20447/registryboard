@@ -246,6 +246,12 @@ def setup():
         elif f["password"] != f.get("password2"):
             error = "The two passwords don't match."
         else:
+            if cfg["sources"] or os.path.exists(config.path("config.json")):  # password reset: keep everything else
+                cfg["admin"] = generate_password_hash(f["password"])
+                config.save(cfg)
+                sign_in(cfg)
+                wake.set()
+                return redirect(url_for("admin"))
             occ = f.get("occasion") if f.get("occasion") in themes.OCCASIONS else "other"
             o = themes.OCCASIONS[occ]
             cfg = config.merge(cfg, {"occasion": occ, "title": f.get("title") or o[1], "event_date": f.get("event_date", ""),
@@ -258,7 +264,7 @@ def setup():
             sign_in(cfg)
             wake.set()
             return redirect(url_for("admin"))
-    return render_template("setup.html", occasions=themes.OCCASIONS, themes=themes.THEMES, error=error, form=request.form,
+    return render_template("setup.html", occasions=themes.OCCASIONS, themes=themes.THEMES, error=error, form=request.form, reset=os.path.exists(config.path("config.json")),
                            urls=os.environ.get("REGISTRY_URLS", "").replace(",", "\n").replace(" ", "\n"))
 
 

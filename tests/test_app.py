@@ -216,3 +216,15 @@ def test_mystery_guest(m):
     for k in CRITTERS:
         xml.dom.minidom.parseString(c.get(f"/critter/{k}.svg").data)
     assert c.get("/critter/nope.svg").status_code == 404
+
+
+def test_password_reset_keeps_everything(m):
+    signup(m, urls="https://shop.example.com/r")
+    cfg = m.config.load(); cfg["admin"] = ""; m.config.save(cfg)
+    c = m.app.test_client()
+    page = c.get("/setup").text
+    assert "Choose a new password" in page and 'name="urls"' not in page
+    assert c.post("/setup", data={"password": "password9", "password2": "password9"}).status_code == 302
+    new = m.config.load()
+    assert len(new["sources"]) == 1 and new["look"]["theme"] == "coast" and new["title"] == "Test & Co"
+    assert c.get("/admin").status_code == 200

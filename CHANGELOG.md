@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.1] - 2026-12-27
+### Fixed
+- Resetting a forgotten admin password no longer replaces your stores and theme. The setup page now only asks for the new password
+
+### New
+- Set the admin password from a terminal: `docker exec -it RegistryBoard python -m app.password`
+
+### Upgrading
+Update the container. Your stores, look and settings are kept.
+
 ## [1.2.0] - 2026-12-27
 ### New
 - **Mystery guest pop-up:** guests see a silhouette and tap it. It fills with color, and the name appears letter by letter

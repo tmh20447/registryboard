@@ -76,7 +76,11 @@ Classes: `.top .mark .badge .stores .filters .group .items .item .pic .body .buy
 | `TZ` | `UTC` | Time zone for the countdown |
 | `DEMO` | | `1` shows sample gifts until you add a store |
 
-Forgot the admin password? Stop the container, open `config.json` in the data folder, change the `"admin"` value to `""`, and start it again. The setup page comes back with your stores and look kept.
+Forgot the admin password? Set a new one from the Unraid terminal. Nothing else changes:
+
+```sh
+docker exec -it RegistryBoard python -m app.password
+```
 
 Back up the data folder to keep everything.
 
