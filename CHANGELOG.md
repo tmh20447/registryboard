@@ -18,6 +18,9 @@
 - Resetting a forgotten admin password no longer replaces your stores and theme
 - Link previews and sign-in links use https behind a reverse proxy
 
+### Security
+- Updated Pillow, the image library, from 12.0.0 to 13.0.0. This closes 62 known security issues, so updating is recommended
+
 ### Upgrading
 Update the container. Your stores, look and settings are kept. To use Authentik on an existing install, add the OIDC settings from the README as container variables.
 
