@@ -38,21 +38,3 @@ for (const img of $$('.pic img')) {  // a store photo that fails to load leaves 
   const bad = () => { img.style.visibility = 'hidden'; };
   img.complete && !img.naturalWidth && img.loading !== 'lazy' ? bad() : img.addEventListener('error', bad);
 }
-
-if ('confetti' in document.body.dataset && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const c = document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'confetti' }));
-  c.setAttribute('aria-hidden', 'true');
-  const x = c.getContext('2d'), s = getComputedStyle(document.documentElement), W = c.width = innerWidth, H = c.height = innerHeight;
-  const colors = ['--accent', '--accent2', '--ink'].map(v => s.getPropertyValue(v));
-  const bits = Array.from({ length: 130 }, () => ({ x: Math.random() * W, y: -Math.random() * H * .8, v: 2 + Math.random() * 3, w: 6 + Math.random() * 6, a: Math.random() * 6, d: Math.random() * 2 - 1, c: colors[Math.random() * 3 | 0] }));
-  const t0 = performance.now();
-  requestAnimationFrame(function step(now) {
-    x.clearRect(0, 0, W, H);
-    x.globalAlpha = Math.max(0, Math.min(1, (6000 - now + t0) / 1200));
-    for (const b of bits) {
-      b.y += b.v; b.x += Math.sin(b.a) * .8 + b.d; b.a += .06;
-      x.save(); x.translate(b.x, b.y); x.rotate(b.a); x.fillStyle = b.c; x.fillRect(-b.w / 2, -b.w / 4, b.w, b.w / 2 * Math.abs(Math.cos(b.a)) + 1); x.restore();
-    }
-    now - t0 < 6000 ? requestAnimationFrame(step) : c.remove();
-  });
-}

@@ -130,9 +130,25 @@ def countdown(cfg):
     return {"label": label, "days": n if cfg["countdown"] and n >= 0 else None}
 
 
+def party_colors(cfg):
+    c, p = cfg["celebrate"], brand.palette(cfg)
+    if c["colors"] == "custom":
+        return c["color1"], c["color2"]
+    return themes.PARTY_COLORS[c["colors"]][1] or (p["accent"], p["accent2"])
+
+
 def theme_vars(cfg):
     t, look = themes.THEMES[cfg["look"]["theme"]], cfg["look"]
     v = {k.replace("_", "-"): c for k, c in brand.palette(cfg).items()}
+    p, g = brand.palette(cfg), look["gradient"]
+    v["page-ink"], v["page-muted"] = p["ink"], p["muted"]
+    if g["on"]:
+        stops = (g["from"], g["via"], g["to"])
+        v["page"] = (f"radial-gradient(circle at 50% 0,{','.join(stops)})" if g["shape"] == "radial" else f"linear-gradient({g['angle']}deg,{','.join(stops)})")
+        v["page-ink"] = themes.readable(stops, p["ink"])
+        v["page-muted"] = themes.readable(stops, p["muted"], v["page-ink"])
+    c1, c2 = party_colors(cfg)
+    v |= {"party": c1, "party2": c2, "party-ink": themes.readable((c1,), "#ffffff")}
     v["radius"] = f"{t['radius']}px"
     v["font-head"] = themes.FONTS[look["font_head"] or t["font_head"]][1]
     v["font-body"] = themes.FONTS[look["font_body"] or t["font_body"]][1]
@@ -158,7 +174,8 @@ def page(cfg, preview=False):
     return render_template(
         "public.html", cfg=cfg, look=cfg["look"], opt=cfg["options"], brand=cfg["brand"], groups=groups, categories=categories, needed=needed, done=done, ideas=ideas,
         stores=stores, updated=updated, when=countdown(cfg), vars=Markup(theme_vars(cfg)), pattern=t["pattern"] if cfg["look"]["pattern"] else "none",
-        mark=Markup(brand.mark(cfg)), version=brand.version(cfg), preview=preview,
+        mark=Markup(brand.mark(cfg, on=[cfg["look"]["gradient"][k] for k in ("from", "via", "to")] if cfg["look"]["gradient"]["on"] and cfg["look"]["header"] not in ("banner", "cover") else ())), version=brand.version(cfg), preview=preview,
+        party=cfg["celebrate"], party_key=hashlib.sha1(repr(cfg["celebrate"]).encode()).hexdigest()[:10], play=request.args.get("play", "") if preview else "auto",
         css=Markup(cfg["look"]["css"].replace("</", "<\\/")) if preview else "",
         css_version=hashlib.sha1(cfg["look"]["css"].encode()).hexdigest()[:8] if cfg["look"]["css"].strip() else "")
 
@@ -356,6 +373,8 @@ def admin():
     session.setdefault("csrf", secrets.token_hex(16))
     return render_template("admin.html", csrf=session["csrf"], version=VERSION, icon=brand.version(request.cfg), boot={
         "themes": themes.THEMES, "layouts": themes.LAYOUTS, "headers": themes.HEADERS, "marks": themes.MARKS, "occasions": themes.OCCASIONS,
+        "effects": themes.EFFECTS, "amounts": themes.AMOUNTS, "sounds": themes.SOUNDS, "ribbons": themes.RIBBONS, "popups": themes.POPUPS,
+        "partyColors": themes.PARTY_COLORS, "gradients": themes.GRADIENTS, "parties": themes.PARTIES,
         "fonts": {k: v[:2] for k, v in themes.FONTS.items()}, "stores": sorted({s[1] for s in scrape.STORES.values()} - {"Pinterest"}),
         **state(request.cfg)})
 

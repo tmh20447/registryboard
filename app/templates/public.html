@@ -1,9 +1,11 @@
+{% macro bow() %}<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M58 44 34 78 30 66 18 70 52 40ZM62 44 86 78 90 66 102 70 68 40Z" fill="var(--party)"/><path d="M58 36C42 8 8 2 6 20 4 40 34 50 58 40ZM62 36C78 8 112 2 114 20 116 40 86 50 62 40Z" fill="var(--party)"/><path d="M54 35C42 20 22 14 18 22 16 32 36 40 54 38ZM66 35C78 20 98 14 102 22 104 32 84 40 66 38Z" fill="var(--party2)"/><rect x="50" y="28" width="20" height="20" rx="7" fill="var(--party)" stroke="var(--party2)" stroke-width="1.5"/></svg>{% endmacro %}
 {% macro card(i, bought=False) %}
 <article class="item{{ ' must' if i.must_have }}{{ ' bought' if bought }}" data-store="{{ i.source }}" data-group="{{ i.group }}" data-price="{{ i.value }}" data-must="{{ 1 if i.must_have else 0 }}" data-text="{{ (i.title ~ ' ' ~ i.group ~ ' ' ~ i.store_name)|lower }}">
   <div class="pic">
     {% if i.image %}<img src="{{ i.image }}" alt="" loading="lazy" referrerpolicy="no-referrer">
     {% else %}<span aria-hidden="true">{{ i.emoji or brand.emoji }}</span>{% endif %}
     {% if i.must_have and not bought %}<b class="tag">Most wanted</b>{% elif i.group_gift and not bought %}<b class="tag alt">Group gift</b>{% endif %}
+    {% if party.ribbon.cards %}<u class="cardbow" aria-hidden="true">{{ bow() }}</u>{% endif %}
   </div>
   <div class="body">
     <h3>{% if i.url %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer">{{ i.title }}</a>{% else %}{{ i.title }}{% endif %}</h3>
@@ -18,6 +20,7 @@
   </div>
 </article>
 {% endmacro %}
+{% set reveal = party.popup.kind == 'reveal' %}
 {% set photo = look.photo and url_for('upload', name=look.photo) %}
 {% set header = 'centered' if look.header in ('cover', 'split') and not photo else look.header %}
 <!doctype html>
@@ -39,8 +42,11 @@
 <style>:root{ {{ vars }} }</style>
 {% if preview %}<style>{{ css }}</style>{% elif css_version %}<link rel="stylesheet" href="/custom.css?v={{ css_version }}">{% endif %}
 </head>
-<body data-theme="{{ look.theme }}" data-layout="{{ look.layout }}" data-header="{{ header }}" data-pattern="{{ pattern }}"{{ ' data-confetti' if cfg.confetti }}>
+<body data-theme="{{ look.theme }}" data-layout="{{ look.layout }}" data-header="{{ header }}" data-pattern="{{ pattern }}"{{ ' data-gradient' if look.gradient.on }}{{ ' data-card-bows' if party.ribbon.cards }} class="{{ 'unrevealed' if reveal and play in ('auto', 'popup') }}" data-play="{{ play }}" data-effect="{{ party.effect }}" data-amount="{{ party.amount }}" data-sound="{{ party.sound }}"{{ ' data-once' if party.once }} data-key="{{ party_key }}">
+<noscript><style>.unrevealed :is(.badge,.ribbon){visibility:visible!important}</style></noscript>
 <a class="skip" href="#gifts">Skip to the gifts</a>
+{% if party.ribbon.style == 'bow' %}<div class="ribbon bow">{{ bow() }}{% if party.ribbon.text %}<span>{{ party.ribbon.text }}</span>{% endif %}</div>
+{% elif party.ribbon.style == 'corner' and party.ribbon.text %}<div class="ribbon corner"><span>{{ party.ribbon.text }}</span></div>{% endif %}
 <header class="top"{% if header == 'cover' %} style="--photo:url('{{ photo }}')"{% endif %}>
   <div class="wrap">
     <div class="intro">
@@ -57,6 +63,7 @@
     {% if header == 'split' %}<img class="photo" src="{{ photo }}" alt="">{% endif %}
   </div>
 </header>
+{% if party.ribbon.style == 'sash' and party.ribbon.text %}<div class="ribbon sash"><span>{{ party.ribbon.text }}</span></div>{% endif %}
 <main class="wrap" id="gifts">
   {% if cfg.message %}<p class="message">{{ cfg.message }}</p>{% endif %}
   {% if stores %}<nav class="stores" aria-label="Full registries">
@@ -80,6 +87,16 @@
   {% if ideas %}<section class="ideas"><h2>{{ opt.ideas_title }}</h2><div>{% for i in ideas %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer"><img src="{{ i.image }}" alt="{{ i.title or 'Idea' }}" loading="lazy" referrerpolicy="no-referrer">{% if i.title %}<span>{{ i.title }}</span>{% endif %}</a>{% endfor %}</div></section>{% endif %}
 </main>
 <footer class="wrap">{% if cfg.footer %}<p>{{ cfg.footer }}</p>{% endif %}{% if updated %}<p>Checked with the stores <time data-t="{{ updated|int }}">recently</time></p>{% endif %}</footer>
+{% if party.popup.kind != 'none' %}<dialog class="popup" id="popup" aria-labelledby="pop-h">
+  {% if reveal %}<div class="tease"><h2>{{ party.popup.tease or 'Boy or girl?' }}</h2>
+    <button type="button" class="box" aria-label="Open the box to find out"><svg viewBox="0 0 160 160" aria-hidden="true"><rect x="26" y="66" width="108" height="80" rx="8" fill="var(--box)"/><rect x="70" y="66" width="20" height="80" fill="#8a4a12"/><g class="lid"><rect x="18" y="46" width="124" height="28" rx="7" fill="var(--box2)"/><rect x="70" y="46" width="20" height="28" fill="#8a4a12"/><path d="M80 46C62 46 42 38 45 24 48 12 70 16 80 46ZM80 46C98 46 118 38 115 24 112 12 90 16 80 46Z" fill="none" stroke="#8a4a12" stroke-width="8" stroke-linejoin="round"/></g></svg></button><p>Tap the box to find out</p></div>{% endif %}
+  <div class="news"{{ ' hidden' if reveal }}>
+    {% if party.popup.photo %}<img src="{{ url_for('upload', name=party.popup.photo) }}" alt="">{% elif party.popup.emoji %}<span class="big" aria-hidden="true">{{ party.popup.emoji }}</span>{% endif %}
+    <h2 id="pop-h" tabindex="-1">{{ party.popup.heading or cfg.title }}</h2>
+    {% if party.popup.text %}<p>{{ party.popup.text }}</p>{% endif %}
+    <button type="button" class="buy done">{{ party.popup.button or 'See the registry' }}</button>
+  </div></dialog>{% endif %}
 <script src="{{ url_for('static', filename='public.js') }}" defer></script>
+{% if party.effect != 'none' or party.popup.kind != 'none' %}<script src="{{ url_for('static', filename='celebrate.js') }}" defer></script>{% endif %}
 </body>
 </html>

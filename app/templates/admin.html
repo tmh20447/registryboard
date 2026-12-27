@@ -3,7 +3,7 @@
 <title>Manage your registry</title><meta name="csrf" content="{{ csrf }}"><link rel="icon" href="/favicon.svg?v={{ icon }}">
 <link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}"></head>
 <body><header class="bar"><strong>RegistryBoard</strong>
-<nav role="tablist">{% for k, n in [('stores','Stores'),('gifts','Gifts'),('look','Look'),('brand','Branding'),('settings','Settings')] %}<button role="tab" id="tab-{{ k }}" data-tab="{{ k }}" aria-controls="main">{{ n }}</button>{% endfor %}</nav>
+<nav role="tablist">{% for k, n in [('stores','Stores'),('gifts','Gifts'),('look','Look'),('brand','Branding'),('party','Fanfare'),('settings','Settings')] %}<button role="tab" id="tab-{{ k }}" data-tab="{{ k }}" aria-controls="main">{{ n }}</button>{% endfor %}</nav>
 <a href="/" target="_blank">View page</a><form method="post" action="/logout"><button class="plain">Sign out</button></form></header>
 <div class="shell"><main id="main" role="tabpanel" tabindex="-1"></main>
 <aside id="side" hidden><div class="sizes"><button data-w="wide" aria-pressed="true">Computer</button><button data-w="phone" aria-pressed="false">Phone</button></div><div class="frame"><iframe title="Preview of your page" src="about:blank"></iframe></div></aside></div>

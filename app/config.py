@@ -1,6 +1,6 @@
 """Settings and cache files. Everything lives as JSON in the data folder."""
 import copy, json, os, re, secrets, threading, uuid
-from .themes import COLOR_KEYS, FONTS, HEADERS, LAYOUTS, MARKS, OCCASIONS, THEMES
+from .themes import AMOUNTS, COLOR_KEYS, EFFECTS, FONTS, HEADERS, LAYOUTS, MARKS, OCCASIONS, PARTY_COLORS, POPUPS, RIBBONS, SOUNDS, THEMES
 
 DATA = os.environ.get("DATA_DIR", "/data")
 UPLOADS = os.path.join(DATA, "uploads")
@@ -9,11 +9,15 @@ LOCK = threading.RLock()
 DEFAULT = {
     "version": 1, "admin": "", "guest": "",
     "title": "Our Gift Registry", "subtitle": "", "message": "", "footer": "",
-    "occasion": "other", "event_date": "", "countdown": True, "badge": "", "confetti": False,
+    "occasion": "other", "event_date": "", "countdown": True, "badge": "",
     "brand": {"mode": "monogram", "initials": "", "mark": "ring", "emoji": "🎁", "logo": "", "logo_size": 120, "show_title": True},
     "favicon": {"mode": "auto", "emoji": "🎁", "file": ""},
     "look": {"theme": "nursery", "layout": "cards", "header": "centered", "colors": {}, "font_head": "", "font_body": "",
-             "photo": "", "pattern": True, "css": ""},
+             "photo": "", "pattern": True, "css": "",
+             "gradient": {"on": False, "from": "#ffe3ec", "via": "#fff5f7", "to": "#ffd0e0", "angle": 160, "shape": "linear"}},
+    "celebrate": {"effect": "none", "amount": "normal", "colors": "theme", "color1": "#c93a70", "color2": "#ffc4d8", "sound": "none", "once": True,
+                  "ribbon": {"style": "none", "text": "", "cards": False},
+                  "popup": {"kind": "none", "tease": "", "heading": "", "text": "", "button": "", "emoji": "🎁", "photo": ""}},
     "options": {"refresh_minutes": 60, "show_prices": True, "show_stores": True, "show_purchased": False, "show_filters": True,
                 "group": True, "hide_from_search": True, "buy_label": "Buy from registry", "ideas_title": "Ideas we love"},
     "sources": [], "manual": [], "overrides": {},
@@ -21,6 +25,10 @@ DEFAULT = {
 ENUMS = {("look", "theme"): THEMES, ("look", "layout"): LAYOUTS, ("look", "header"): HEADERS, ("brand", "mark"): MARKS,
          ("brand", "mode"): ("monogram", "logo", "emoji", "text"), ("favicon", "mode"): ("auto", "monogram", "emoji", "upload"),
          ("occasion",): OCCASIONS}
+ENUMS |= {("celebrate", "effect"): EFFECTS, ("celebrate", "amount"): AMOUNTS, ("celebrate", "colors"): PARTY_COLORS, ("celebrate", "sound"): SOUNDS,
+          ("celebrate", "ribbon", "style"): RIBBONS, ("celebrate", "popup", "kind"): POPUPS, ("look", "gradient", "shape"): ("linear", "radial")}
+RANGES = {"refresh_minutes": (15, 1440), "logo_size": (40, 320), "angle": (0, 360)}
+HEX = re.compile(r"#[0-9a-fA-F]{6}")
 LIMITS = {("look", "css"): 100_000, ("message",): 4000, ("footer",): 1000}
 SELECTORS = ("item", "title", "price", "image", "link", "requested", "purchased")
 UPLOAD_RE = re.compile(r"^[a-f0-9]{16}\.(png|jpg|webp|gif|ico|svg)$")
@@ -74,13 +82,15 @@ def merge(base, new, at=()):
             out[k] = bool(v)
         elif isinstance(d, int):
             try:
-                lo, hi = (15, 1440) if k == "refresh_minutes" else (40, 320)
+                lo, hi = RANGES[k]
                 out[k] = min(max(int(v), lo), hi)
             except (TypeError, ValueError):
                 pass
         else:
             v = str(v if v is not None else "")[:LIMITS.get(here, 300)]
             if here in ENUMS and v not in ENUMS[here]:
+                continue
+            if (at == ("look", "gradient") and k in ("from", "via", "to") or k in ("color1", "color2")) and not HEX.fullmatch(v):
                 continue
             if k in ("font_head", "font_body") and v and v not in FONTS:
                 continue

@@ -43,11 +43,15 @@ If a refresh fails, the last good list stays up. Store pages change, so if one s
 
 ![Admin with live preview](docs/screenshots/admin.png)
 
+![Pop-ups, ribbons and effects](docs/screenshots/fanfare.png)
+
 - **Themes:** Heirloom, Nursery, Wildflower, Linen, Midnight, Evergreen, Confetti, Coast, Storybook, Studio, Lullaby, Desert
 - **Layouts:** Cards, Gallery, Shelves, Checklist, Spotlight, Polaroid
 - **Headers:** Centered, Banner, Split photo, Cover photo
 - **Mark:** a monogram in six styles, your logo, an emoji, or none
 - **Favicon:** match the mark, initials, emoji, or your own file. Phone icons and link previews are made for you.
+- **Fanfare:** seven effects, corner, sash and bow ribbons, and pop-ups, with starting points for girl, boy, twins and surprise. The reveal pop-up hides the answer until a guest taps the box. An optional sound plays on that tap.
+- **Background:** gradients with presets or your own colors. Text on them adjusts to stay readable.
 
 Custom CSS loads last, so it wins:
 
@@ -57,7 +61,7 @@ Custom CSS loads last, so it wins:
 ```
 
 Variables: `--bg --surface --ink --muted --accent --accent-ink --accent2 --line --radius --font-head --font-body`
-Classes: `.top .mark .badge .stores .filters .group .items .item .pic .body .buy .tag .ideas`
+Classes: `.top .mark .badge .stores .filters .group .items .item .pic .body .buy .tag .ideas .ribbon .popup`
 
 ## Settings
 

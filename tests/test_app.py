@@ -169,3 +169,38 @@ def test_proxy_sign_in(m, monkeypatch):
     monkeypatch.setattr(m, "PROXY_SECRET", "s3")
     assert c.get("/admin", headers=h).status_code == 200
     assert c.get("/admin", headers={**h, "X-RegistryBoard-Proxy": "no"}).status_code == 302
+
+
+@pytest.mark.parametrize("g", themes.GRADIENTS)
+@pytest.mark.parametrize("t", themes.THEMES)
+def test_text_reads_on_every_gradient(g, t):
+    stops, p = themes.GRADIENTS[g][1:4], themes.THEMES[t]
+    for c in (themes.readable(stops, p["ink"]), themes.readable(stops, p["muted"])):
+        assert min(ratio(c, s) for s in stops) >= 4.5
+
+
+def test_party_text_contrast():
+    for k, (_, pair) in themes.PARTY_COLORS.items():
+        if pair:
+            assert ratio(themes.readable((pair[0],), "#ffffff"), pair[0]) >= 4.5, k
+
+
+def test_party_presets_and_page(m):
+    c = signup(m)
+    for k, (_, x) in themes.PARTIES.items():
+        g = x["gradient"]
+        look = {"gradient": dict(zip(("from", "via", "to", "angle"), themes.GRADIENTS[g][1:]), on=True)} if g else {}
+        r = c.post("/api/save", json={"celebrate": x["celebrate"], "look": look}, headers=c.csrf).json["cfg"]
+        assert r["celebrate"]["effect"] == x["celebrate"]["effect"] and r["celebrate"]["ribbon"]["style"] == x["celebrate"]["ribbon"]["style"], k
+        h = m.app.test_client().get("/").text
+        assert ("<dialog" in h) == (x["celebrate"]["popup"]["kind"] != "none") and 'data-play="auto"' in h
+        assert ('class="unrevealed"' in h) == k.endswith("_reveal")
+
+
+def test_bad_party_values(m):
+    c = signup(m)
+    r = c.post("/api/save", json={"celebrate": {"effect": "x", "color1": "red;}", "popup": {"kind": "message", "heading": "<b>hi</b>", "photo": "../x"}},
+                                  "look": {"gradient": {"on": True, "from": "url(x)", "angle": 999}}}, headers=c.csrf).json["cfg"]
+    assert r["celebrate"]["effect"] == "none" and r["celebrate"]["color1"] == "#c93a70" and r["celebrate"]["popup"]["photo"] == ""
+    assert r["look"]["gradient"]["from"] == "#ffe3ec" and r["look"]["gradient"]["angle"] == 360
+    assert "&lt;b&gt;hi" in c.get("/").text

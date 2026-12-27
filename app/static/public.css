@@ -2,7 +2,7 @@
    Handy hooks for custom CSS: .top .mark .badge .stores .filters .group .items .item .pic .body .buy .tag .ideas */
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--font-body);min-height:100vh;position:relative;isolation:isolate}
+body{background:var(--page,var(--bg));color:var(--page-ink);font:400 16px/1.5 var(--font-body);min-height:100vh;position:relative;isolation:isolate}
 img,svg{display:block;max-width:100%}
 a{color:inherit}
 h1,h2{font-family:var(--font-head);line-height:1.1;text-wrap:balance;letter-spacing:-.01em}
@@ -36,11 +36,11 @@ body:not([data-pattern=none])::before{display:block}
 .mark.logo{width:auto;max-height:calc(var(--size)*1.6);max-width:min(100%,calc(var(--size)*3))}
 .mark.emoji{width:auto;font-size:calc(var(--size)*.8);line-height:1}
 h1{font-size:clamp(2.3rem,6vw,4rem);font-weight:700}
-.subtitle{font-size:1.15rem;color:var(--muted);margin-top:10px;max-width:46ch;margin-inline:auto;text-wrap:pretty}
-.when{margin-top:14px;color:var(--muted)}
-.when b{color:var(--ink);margin-left:8px;padding:3px 12px;border:1.5px solid var(--accent);border-radius:99px;white-space:nowrap;display:inline-block}
+.subtitle{font-size:1.15rem;color:var(--page-muted);margin-top:10px;max-width:46ch;margin-inline:auto;text-wrap:pretty}
+.when{margin-top:14px;color:var(--page-muted)}
+.when b{color:var(--page-ink);margin-left:8px;padding:3px 12px;border:1.5px solid var(--accent);border-radius:99px;white-space:nowrap;display:inline-block}
 .badge{display:inline-block;background:var(--accent);color:var(--accent-ink);font:700 1.05rem/1 var(--font-head);padding:11px 20px;border-radius:99px;margin-bottom:16px}
-[data-header=banner] .top{padding:18px 0;background:var(--surface);border-bottom:1px solid var(--line);margin-bottom:28px}
+[data-header=banner] .top{--page-ink:var(--ink);--page-muted:var(--muted);color:var(--ink);padding:18px 0;background:var(--surface);border-bottom:1px solid var(--line);margin-bottom:28px}
 [data-header=banner] .intro{flex-direction:row;text-align:left;gap:18px}
 [data-header=banner] .mark{--size:64px!important}
 [data-header=banner] h1{font-size:clamp(1.4rem,3vw,2rem)}
@@ -52,13 +52,15 @@ h1{font-size:clamp(2.3rem,6vw,4rem);font-weight:700}
 [data-header=split] .intro{align-items:flex-start;text-align:left}
 [data-header=split] .subtitle{margin-inline:0}
 .photo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius)}
-[data-header=cover] .top{background:linear-gradient(color-mix(in srgb,var(--bg) 62%,transparent),color-mix(in srgb,var(--bg) 88%,transparent) 70%,var(--bg)),var(--photo) center/cover;padding:96px 0 56px}
+[data-header=cover] .top{--page-ink:var(--ink);color:var(--ink);position:relative;isolation:isolate;padding:96px 0 56px}
+[data-header=cover] .top::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(color-mix(in srgb,var(--bg) 66%,transparent),color-mix(in srgb,var(--bg) 88%,transparent) 70%),var(--photo) center/cover;-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
 [data-header=cover] :is(.subtitle,.when){color:var(--ink)}
+[data-gradient] .filters{background:none;position:static}
 
 /* message, store links, filters */
 .message{max-width:62ch;margin:0 auto 28px;text-align:center;white-space:pre-line;text-wrap:pretty}
 .stores{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:24px}
-.stores a{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 16px;background:var(--surface);border:1px solid var(--line);border-radius:99px;text-decoration:none;font-weight:600}
+.stores a{color:var(--ink);display:flex;align-items:center;gap:9px;min-height:44px;padding:0 16px;background:var(--surface);border:1px solid var(--line);border-radius:99px;text-decoration:none;font-weight:600}
 .stores a:hover{border-color:var(--accent)}
 .stores span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
 i{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 25%,transparent)}
@@ -69,13 +71,13 @@ i{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;box-sh
 .filters input::placeholder{color:var(--muted);opacity:1}
 .group{margin-bottom:44px}
 h2{font-size:clamp(1.5rem,3vw,2rem);margin-bottom:18px}
-.none,.empty{text-align:center;padding:48px 0;color:var(--muted);font-size:1.1rem}
-.clear{font:inherit;color:var(--ink);background:none;border:0;text-decoration:underline;cursor:pointer;padding:10px}
+.none,.empty{text-align:center;padding:48px 0;color:var(--page-muted);font-size:1.1rem}
+.clear{font:inherit;color:var(--page-ink);background:none;border:0;text-decoration:underline;cursor:pointer;padding:10px}
 [hidden]{display:none!important}
 
 /* one gift: base style is the Cards layout */
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
-.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.item{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .pic{position:relative;aspect-ratio:1;background:#fff;display:grid;place-items:center;overflow:hidden}
 .pic img{width:100%;height:100%;object-fit:contain;padding:12px}
 .pic span{font-size:84px;line-height:1}
@@ -146,10 +148,46 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline}
 .ideas>div{columns:5 170px;column-gap:14px}
 .ideas a{display:block;break-inside:avoid;margin-bottom:14px;text-decoration:none;font-size:.9rem;line-height:1.35}
 .ideas img{width:100%;border-radius:var(--radius)}
-.ideas span{display:block;padding:7px 2px 0;color:var(--muted)}
-footer{padding:28px 0 48px;color:var(--muted);text-align:center;font-size:.92rem}
+.ideas span{display:block;padding:7px 2px 0;color:var(--page-muted)}
+footer{padding:28px 0 48px;color:var(--page-muted);text-align:center;font-size:.92rem}
 footer p+p{margin-top:6px}
-#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+
+/* celebration: ribbons, bows on gifts, pop-up, effects */
+.ribbon{color:var(--party-ink);font:700 1.1rem/1.2 var(--font-head)}
+.unrevealed :is(.badge,.ribbon){visibility:hidden}
+.ribbon.corner{position:absolute;top:0;right:0;width:190px;height:190px;overflow:hidden;z-index:3;pointer-events:none}
+.ribbon.corner span{position:absolute;top:44px;right:-58px;width:250px;padding:10px 46px;transform:rotate(45deg);text-align:center;background:var(--party);box-shadow:0 -4px 0 var(--party2),0 4px 0 var(--party2),0 6px 14px #0003}
+.ribbon.sash{display:grid;place-items:center;margin:0 16px 30px;isolation:isolate}
+.ribbon.sash span{position:relative;background:var(--party);padding:12px 38px;font-size:1.35rem;text-align:center;box-shadow:0 3px 8px #0002}
+.ribbon.sash span::before,.ribbon.sash span::after{content:"";position:absolute;top:9px;width:46px;height:100%;background:color-mix(in srgb,var(--party) 76%,#000);z-index:-1}
+.ribbon.sash span::before{right:calc(100% - 14px);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,14px 50%)}
+.ribbon.sash span::after{left:calc(100% - 14px);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%)}
+.ribbon.bow{position:relative;height:26px;background:linear-gradient(var(--party2) 0 3px,var(--party) 3px 23px,var(--party2) 23px);margin-bottom:46px}
+.ribbon.bow svg{position:absolute;left:50%;top:-10px;width:132px;transform:translateX(-50%);filter:drop-shadow(0 3px 4px #0003);z-index:2}
+.ribbon.bow span{position:absolute;left:50%;top:84px;transform:translateX(-50%);white-space:nowrap;background:var(--party);padding:6px 18px;border-radius:99px}
+.ribbon.bow:has(span){margin-bottom:96px}
+.cardbow{position:absolute;right:0;top:0;width:96px;height:96px;overflow:hidden;pointer-events:none;background:linear-gradient(45deg,transparent 0 62%,var(--party2) 62% 63.5%,var(--party) 63.5% 73.5%,var(--party2) 73.5% 75%,transparent 75%)}
+.cardbow svg{position:absolute;width:50px;right:5px;top:14px;transform:rotate(45deg);filter:drop-shadow(0 1px 2px #0004)}
+[data-layout=checklist] .cardbow{display:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;border:0;padding:0;margin:0;max-width:none;max-height:none;background:none;overflow:hidden}
+#fx canvas{width:100%;height:100%;display:block}
+.popup{margin:auto;width:min(440px,100% - 32px);max-height:calc(100% - 32px);overflow:auto;border:0;padding:36px 30px 30px;text-align:center;color:var(--ink);background:var(--surface);border-radius:max(var(--radius),6px);border-top:10px solid var(--party);box-shadow:0 24px 70px #0006}
+.popup::backdrop{background:color-mix(in srgb,var(--party) 30%,#1118)}
+.unrevealed .popup{--box:#e9a13b;--box2:#f3bd63;border-top-color:var(--box)}
+.unrevealed .popup::backdrop{background:var(--bg)}
+.popup h2{font-size:clamp(1.9rem,7vw,2.7rem);margin-bottom:12px;outline:0}
+.popup p{color:var(--muted);font-size:1.08rem;text-wrap:pretty}
+.popup img{width:100%;max-height:260px;object-fit:cover;border-radius:var(--radius);margin-bottom:20px}
+.popup .big{display:block;font-size:76px;line-height:1.1;margin-bottom:14px}
+.popup .done{border:0;font:700 1.05rem var(--font-body);cursor:pointer;width:100%;margin-top:24px;min-height:50px;background:var(--party);color:var(--party-ink)}
+.box{background:none;border:0;cursor:pointer;width:200px;max-width:80%;padding:8px;margin:12px 0 16px;border-radius:20px}
+.box svg{overflow:visible;animation:wiggle 2.4s ease-in-out infinite;transform-origin:50% 90%}
+.box .lid{transition:transform .45s cubic-bezier(.2,.8,.3,1),opacity .45s;transform-origin:120px 60px}
+.box.open svg{animation:none}.box.open .lid{transform:translate(20px,-60px) rotate(28deg);opacity:0}
+@keyframes wiggle{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-4deg)}82%{transform:rotate(4deg)}88%{transform:rotate(-3deg)}94%{transform:rotate(2deg)}}
+@media(max-width:640px){.ribbon.corner{width:136px;height:136px}.ribbon.corner span{top:29px;right:-62px;width:216px;font-size:.86rem;padding:7px 44px}.ribbon.sash span{font-size:1.1rem;padding:10px 22px}}
+@media(max-width:640px){body:has(.ribbon.corner) .top{padding-top:78px}}
+@media(prefers-reduced-motion:reduce){.box svg{animation:none}}
 
 /* a few theme signatures */
 [data-theme=linen]:not([data-header=banner]) h1{font-weight:500;font-size:clamp(2.7rem,7vw,4.8rem)}

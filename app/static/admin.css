@@ -61,3 +61,4 @@ iframe{border:0;width:1280px;height:100%;transform-origin:0 0;position:absolute;
 .setup{display:grid;place-items:center;padding:28px 16px}.setup form{width:min(720px,100%);padding:32px;gap:22px;margin:0}.setup .hint{margin-top:-14px}
 @media(max-width:1000px){.shell.split{grid-template-columns:minmax(0,1fr);max-width:760px}aside{position:static;height:640px}}
 @media(max-width:640px){.bar{flex-wrap:wrap;padding:8px 14px 0;gap:0 14px}.bar strong{flex:1}.bar nav{order:9;flex-basis:100%}.bar nav button{height:46px;padding:0 11px}.shell{padding:18px 14px 110px}.two{grid-template-columns:1fr}.gift{grid-template-columns:56px 1fr}.gift>.row{grid-column:2}}
+.grads{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.grads button{height:60px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600}

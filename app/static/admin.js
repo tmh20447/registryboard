@@ -32,12 +32,13 @@ function changed() {
   $('#savebar').hidden = JSON.stringify(cfg) === JSON.stringify(saved);
   clearTimeout(timer); timer = setTimeout(preview, 250);
 }
+let play = '';
 async function preview() {
   if ($('#side').hidden) return;
   await api('preview', cfg);
   const f = $('iframe'), y = (() => { try { return f.contentWindow.scrollY } catch { return 0 } })();
   f.onload = () => f.contentWindow.scrollTo({ top: y, behavior: 'instant' });
-  f.contentWindow.location.replace('/admin/preview');
+  f.contentWindow.location.replace('/admin/preview' + (play ? '?play=' + play : '')); play = '';
 }
 function take(d) { ({ items, status, running } = d); locked = d.guest_locked; }
 async function save() {
@@ -63,6 +64,9 @@ const upload = (label, p, hint) => {
   const cur = get(p), pick = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async e => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f); try { const d = await api('upload', fd, true); set(p, d.name); render(); } catch (x) { toast(x.message); } } });
   return h('div', {}, h('strong', {}, label), h('div', { class: 'up' }, cur && h('img', { src: '/uploads/' + cur, alt: '' }), pick, h('button', { class: 'btn', type: 'button', onclick: () => pick.click() }, cur ? 'Replace' : 'Upload picture'), cur && h('button', { class: 'plain', type: 'button', onclick: () => { set(p, ''); render(); } }, 'Remove')), hint && h('small', {}, hint));
 };
+const color = (label, p) => h('label', {}, h('input', { type: 'color', value: get(p), oninput: e => set(p, e.target.value) }), label);
+function useGradient(k) { const g = boot.gradients[k]; Object.assign(cfg.look.gradient, { on: true, from: g[1], via: g[2], to: g[3], angle: g[4], shape: 'linear' }); }
+const gradients = () => h('div', { class: 'grads' }, Object.entries(boot.gradients).map(([k, g]) => h('button', { type: 'button', style: `background:linear-gradient(${g[4]}deg,${g[1]},${g[2]},${g[3]});color:${['night', 'rosewood', 'navy'].includes(k) ? '#fff' : '#222'}`, onclick: () => { useGradient(k); changed(); render(); } }, g[0])));
 const ago = t => { if (!t) return ''; const m = Math.round((Date.now() / 1000 - t) / 60); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : Math.round(m / 60) + ' hours ago'; };
 
 // ---- tabs
@@ -101,6 +105,9 @@ const views = {
       h('div', { class: 'panel' }, choices('Theme', 'look.theme', boot.themes, (k, o) => { const s = h('span', { style: `background:${o.bg};color:${o.ink};border-color:${o.line}` }, h('b', { style: `background:${o.accent}` }), h('b', { style: `background:${o.accent2}` }), o.name); return s; }, 'swatches', () => { cfg.look.colors = {}; changed(); render(); })),
       h('div', { class: 'panel' }, choices('Layout', 'look.layout', boot.layouts, (k, o) => h('span', {}, o[0], h('small', {}, o[1])))),
       h('div', { class: 'panel' }, choices('Header', 'look.header', boot.headers, (k, o) => h('span', {}, o[0], h('small', {}, o[1]))), upload('Header photo', 'look.photo', 'Used by the Split and Cover headers and in link previews.'), check('Show the background pattern', 'look.pattern')),
+      h('div', { class: 'panel' }, h('h2', {}, 'Background gradient'), h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: cfg.look.gradient.on, onchange: e => { set('look.gradient.on', e.target.checked); render(); } }), h('span', {}, 'Use a gradient behind the page', h('small', {}, 'Text on it turns light or dark by itself so it stays readable.'))),
+        cfg.look.gradient.on && [gradients(), h('div', { class: 'colors' }, [['from', 'Start'], ['via', 'Middle'], ['to', 'End']].map(([k, n]) => color(n, 'look.gradient.' + k))),
+          h('div', { class: 'two' }, select('Shape', cfg.look.gradient.shape, { linear: 'Straight', radial: 'Glow from the top' }, v => { set('look.gradient.shape', v); render(); }), cfg.look.gradient.shape === 'linear' && h('label', {}, 'Direction', h('input', { type: 'range', min: 0, max: 360, step: 5, value: String(cfg.look.gradient.angle), oninput: e => set('look.gradient.angle', +e.target.value) })))]),
       h('div', { class: 'panel' }, h('h2', {}, 'Fonts'), h('div', { class: 'two' }, select('Headings', cfg.look.font_head, fonts(t.font_head), v => set('look.font_head', v)), select('Everything else', cfg.look.font_body, fonts(t.font_body), v => set('look.font_body', v)))),
       h('div', { class: 'panel' }, h('h2', {}, 'Colors'), h('div', { class: 'colors' }, Object.entries(names).map(([k, n]) => h('label', {}, h('input', { type: 'color', value: cfg.look.colors[k] || t[k], oninput: e => { cfg.look.colors[k] = e.target.value; changed(); } }), n))), h('div', {}, h('button', { class: 'btn', onclick: () => { cfg.look.colors = {}; changed(); render(); } }, 'Use the theme colors'))),
       h('div', { class: 'panel' }, h('h2', {}, 'Custom CSS'), text('Loaded last, so it wins over the theme', 'look.css', { rows: 12, cls: 'code', ph: '.item { border-radius: 30px }\n.buy  { background: var(--accent2) }\n:root { --font-head: Georgia, serif }' }),
@@ -111,7 +118,7 @@ const views = {
     const b = cfg.brand, f = cfg.favicon, re = () => render();
     return [
       h('div', { class: 'head' }, h('h1', {}, 'Branding')),
-      h('div', { class: 'panel' }, h('h2', {}, 'Words'), text('Title', 'title', { max: 120 }), text('Line under the title', 'subtitle', { max: 300 }), text('Badge', 'badge', { ph: "It's a girl!", max: 60 }), text('Message to guests', 'message', { rows: 4 }), text('Footer', 'footer'), check('Drop confetti when the page opens', 'confetti')),
+      h('div', { class: 'panel' }, h('h2', {}, 'Words'), text('Title', 'title', { max: 120 }), text('Line under the title', 'subtitle', { max: 300 }), text('Badge', 'badge', { ph: "It's a girl!", max: 60 }), text('Message to guests', 'message', { rows: 4 }), text('Footer', 'footer')),
       h('div', { class: 'panel' }, choices('Mark above the title', 'brand.mode', { monogram: ['Monogram', 'Drawn from your initials'], logo: ['Logo', 'Your own picture'], emoji: ['Emoji', 'One big emoji'], text: ['None', 'Title only'] }, (k, o) => h('span', {}, o[0], h('small', {}, o[1])), 'choices', re),
         b.mode === 'monogram' && [text('Initials', 'brand.initials', { max: 5, ph: 'J&M', hint: 'Up to 5 characters. Left blank, they come from the title.' }), choices('Style', 'brand.mark', boot.marks, (k, o) => h('span', {}, o))],
         b.mode === 'logo' && upload('Logo', 'brand.logo', 'A PNG or SVG with a clear background works best.'),
@@ -121,6 +128,24 @@ const views = {
       h('div', { class: 'panel' }, choices('Favicon (browser tab and phone icon)', 'favicon.mode', { auto: ['Match the mark', ''], monogram: ['Initials', 'On a solid tile'], emoji: ['Emoji', ''], upload: ['Upload', 'PNG, ICO or SVG'] }, (k, o) => h('span', {}, o[0], o[1] && h('small', {}, o[1])), 'choices', re),
         f.mode === 'emoji' && text('Emoji', 'favicon.emoji', { max: 8 }), f.mode === 'upload' && upload('Favicon', 'favicon.file', 'Square, at least 180 pixels.'),
         h('div', { class: 'row' }, h('img', { src: '/favicon.svg?t=' + Date.now(), width: 32, height: 32, alt: 'Your current favicon' }), h('small', {}, 'The one in use now. Save to update it.'))),
+    ];
+  },
+  party() {
+    const c = cfg.celebrate, p = c.popup, re = () => render(), show = w => { play = w; preview(); };
+    const pick = k => { const x = boot.parties[k][1], n = x.celebrate; Object.assign(c, { effect: n.effect, colors: n.colors, sound: n.sound }); Object.assign(c.ribbon, n.ribbon); Object.assign(p, n.popup); cfg.badge = x.badge; if (x.gradient) useGradient(x.gradient); else cfg.look.gradient.on = false; changed(); render(); show(p.kind === 'none' ? 'effect' : 'popup'); clearTimeout(timer); };
+    const swatch = (k, o) => h('span', {}, h('b', { style: `background:${(o[1] || (k === 'custom' ? [c.color1] : [boot.themes[cfg.look.theme].accent]))[0]}` }), h('b', { style: `background:${(o[1] || (k === 'custom' ? [0, c.color2] : [0, boot.themes[cfg.look.theme].accent2]))[1]}` }), o[0]);
+    return [
+      h('div', { class: 'head' }, h('h1', {}, 'Fanfare')),
+      h('div', { class: 'panel' }, h('h2', {}, 'Start from'), h('p', { class: 'hint' }, 'Fills in the ribbon, pop-up, colors and background. Change anything after.'), h('div', { class: 'row' }, Object.entries(boot.parties).map(([k, o]) => h('button', { class: 'btn', onclick: () => pick(k) }, o[0])))),
+      h('div', { class: 'panel' }, choices('Colors for the ribbon, pop-up and effects', 'celebrate.colors', boot.partyColors, swatch, 'swatches', re), c.colors === 'custom' && h('div', { class: 'colors' }, color('Main', 'celebrate.color1'), color('Second', 'celebrate.color2'))),
+      h('div', { class: 'panel' }, h('h2', {}, 'Effect'), h('div', { class: 'two' }, select('When the page opens', c.effect, boot.effects, v => { set('celebrate.effect', v); show('effect'); clearTimeout(timer); }), select('How much', c.amount, boot.amounts, v => set('celebrate.amount', v))),
+        select('Sound', c.sound, boot.sounds, v => set('celebrate.sound', v), 'Browsers only allow sound after a tap, so guests hear it when they tap the pop-up.'),
+        check('Only the first time each guest visits', 'celebrate.once', 'Off means every visit.'), h('div', {}, h('button', { class: 'btn', onclick: () => show('effect') }, 'Play it'))),
+      h('div', { class: 'panel' }, choices('Ribbon', 'celebrate.ribbon.style', boot.ribbons, (k, o) => h('span', {}, o[0], o[1] && h('small', {}, o[1])), 'choices', re), c.ribbon.style !== 'none' && text('Ribbon text', 'celebrate.ribbon.text', { max: c.ribbon.style === 'corner' ? 20 : 40, ph: "It's a girl!" }), check('Tie a ribbon on every gift', 'celebrate.ribbon.cards')),
+      h('div', { class: 'panel' }, choices('Pop-up', 'celebrate.popup.kind', boot.popups, (k, o) => h('span', {}, o[0], o[1] && h('small', {}, o[1])), 'choices', re),
+        p.kind !== 'none' && [p.kind === 'reveal' && text('Question before the reveal', 'celebrate.popup.tease', { ph: 'Boy or girl?', max: 60 }), text(p.kind === 'reveal' ? 'The answer' : 'Heading', 'celebrate.popup.heading', { ph: "It's a boy!", max: 80 }), text('Message', 'celebrate.popup.text', { rows: 3 }), h('div', { class: 'two' }, text('Button', 'celebrate.popup.button', { ph: 'See the registry', max: 40 }), text('Emoji', 'celebrate.popup.emoji', { max: 8 })), upload('Photo', 'celebrate.popup.photo', 'Shown in place of the emoji.'),
+          p.kind === 'reveal' && h('small', {}, 'The ribbon and badge stay hidden until the box is opened. Your title, message and theme do not, so keep the answer out of those.'),
+          h('div', {}, h('button', { class: 'btn', onclick: () => show('popup') }, 'Show the pop-up'))]),
     ];
   },
   settings() {
@@ -180,7 +205,7 @@ function render() { $('#main').replaceChildren(...views[tab]().flat(9).filter(Bo
 function open(t, push = true) {
   tab = views[t] ? t : 'stores';
   $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-  const live = tab === 'look' || tab === 'brand';
+  const live = ['look', 'brand', 'party'].includes(tab);
   $('#side').hidden = !live; $('.shell').classList.toggle('split', live);
   if (push) history.replaceState(null, '', '#' + tab);
   render(); if (live) { fit(); preview(); } scrollTo(0, 0);

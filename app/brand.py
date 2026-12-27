@@ -36,10 +36,12 @@ def embed(font):
     return f"<style>{out}</style>"
 
 
-def mark(cfg, solid=False, standalone=False):
+def mark(cfg, solid=False, standalone=False, on=()):
     """The monogram. `solid` puts it on a filled tile so it reads at 16 px."""
     p, text, style = palette(cfg), initials(cfg), cfg["brand"]["mark"]
     a, a2 = (p["accent_ink"], p["accent_ink"]) if solid else (p["accent"], p["accent2"])
+    if on:  # drawn on a gradient: keep the theme's colours only where they show up
+        a, a2 = (c if min(themes.contrast(c, s) for s in on) >= 3 else themes.readable(on, p["ink"]) for c in (a, a2))
     font = "caveat" if style == "script" else head_font(cfg)
     n = max(len(text), 1)
     width = {"ring": 52, "wreath": 50, "crest": 54, "stacked": 78, "script": 84, "block": 70}[style]
@@ -62,7 +64,7 @@ def mark(cfg, solid=False, standalone=False):
     elif style == "script":
         body = t(yy=y - 2, sz=min(size * 1.35, 66)) + f'<path d="M18 76C36 68 58 86 82 73" fill="none" stroke="{a2}" stroke-width="2" stroke-linecap="round"/>'
     elif style == "block":
-        body = f'<rect x="6" y="6" width="88" height="88" fill="{a}"/>' + t(fill=p["accent_ink"])
+        body = f'<rect x="6" y="6" width="88" height="88" fill="{a}"/>' + t(fill=themes.readable((a,), p["accent_ink"]))
     else:  # wreath
         leaves = "".join(
             f'<ellipse cx="50" cy="{7 + (i % 2) * 4}" rx="2.6" ry="6.4" fill="{a2 if i % 3 else a}" transform="rotate({deg} 50 50) rotate({35 if deg < 180 else -35} 50 {7 + (i % 2) * 4})"/>'
