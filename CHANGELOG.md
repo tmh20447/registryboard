@@ -1,11 +1,19 @@
 # Changelog
 
 ## [1.1.0] - 2026-12-27
-- New Fanfare tab: confetti, balloons, hearts, streamers, fireworks, stars or bubbles, with optional sound
-- Pop-ups, including a tap-to-reveal box for boy or girl news
-- Ribbons: corner, sash or bow, plus ribbons on each gift
-- One-tap starting points for girl, boy, reveals, twins, surprise, wedding and birthday
-- Background gradients with 10 presets, or your own colors
+### New
+- **Fanfare tab:** confetti, balloons, hearts, streamers, fireworks, falling stars or bubbles when the page opens, in three amounts, on every visit or only the first
+- **Pop-ups:** a message with your own words, emoji or photo, or a "Boy or girl?" gift box that guests tap to find out
+- **Ribbons:** a corner ribbon, a sash or a bow, plus an optional ribbon on every gift
+- **Sound:** a trumpet fanfare, chime or music box that plays when a guest taps the pop-up
+- **Starting points:** girl, boy, girl reveal, boy reveal, twins, keeping it a surprise, wedding and birthday
+- **Background gradients:** 10 presets or your own three colors. Text switches between light and dark to stay readable
+
+### Changed
+- The confetti switch on the Branding tab moved to the Fanfare tab. If you had it on, choose Confetti there
+
+### Upgrading
+Update the container. Your stores, look and settings are kept.
 
 ## [1.0.0] - 2026-12-27
 First release.

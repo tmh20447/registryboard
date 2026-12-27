@@ -17,6 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Every release needs notes in CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" 'index($0, "## [" v "]") == 1 {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::Add a '## [$v]' section to CHANGELOG.md before releasing"; exit 1; }
+          printf '\n---\n**Image:** `ghcr.io/%s/registryboard:%s`\n' "$GITHUB_REPOSITORY_OWNER" "$v" >> notes.md
+
       - uses: docker/setup-buildx-action@v4
 
       - id: meta
@@ -78,6 +86,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v="${GITHUB_REF_NAME#v}"
-          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
           gh release edit "$GITHUB_REF_NAME" --notes-file notes.md 2>/dev/null || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
