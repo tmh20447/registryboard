@@ -13,6 +13,8 @@ PROXY_SECRET = os.environ.get("PROXY_SECRET", "")
 PROXY_USER_HEADER = os.environ.get("PROXY_USER_HEADER", "X-authentik-username")
 DEMO = os.environ.get("DEMO", "") == "1"
 log = logging.getLogger("registryboard")
+# waitress drops X-Forwarded-Proto unless told not to, and ProxyFix needs it to build https links.
+SERVER = dict(host="0.0.0.0", port=8080, threads=8, ident=None, clear_untrusted_proxy_headers=False)
 
 app = Flask(__name__)
 app.config.update(MAX_CONTENT_LENGTH=12 * 1024 * 1024, SESSION_COOKIE_NAME="registryboard", SESSION_COOKIE_SAMESITE="Lax",
@@ -576,4 +578,4 @@ if __name__ == "__main__":
     from waitress import serve
     create()
     log.info("RegistryBoard %s listening on port 8080", VERSION)
-    serve(app, host="0.0.0.0", port=8080, threads=8, ident=None)
+    serve(app, **SERVER)

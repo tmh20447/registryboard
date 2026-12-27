@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1] - 2026-12-27
+### Fixed
+- Signing in with Authentik or another provider now works behind an https reverse proxy without setting a public address. Link previews use https there too. The 1.3.0 fix for this only worked in testing
+
+### Upgrading
+Update the container. Your stores, look and settings are kept. If you set `PUBLIC_URL` to get around this, you can clear it.
+
 ## [1.3.0] - 2026-12-27
 ### New
 - **17 kinds of registry:** baby, baby sprinkle, adoption, wedding, bridal shower, honeymoon, anniversary, birthday, kid's birthday, graduation, housewarming, holiday, retirement, new pet, classroom, donation drive, or something else

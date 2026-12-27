@@ -145,3 +145,20 @@ def test_admin_colors_readable():
         v = {k: ("#" + "".join(c * 2 for c in x[1:]) if len(x) == 4 else x) for k, x in re.findall(r"--(\w+):(#\w+)", block)}
         for fg, bg in (("ink", "bg"), ("ink", "card"), ("ink", "field"), ("ink", "pick"), ("ink", "note"), ("muted", "bg"), ("muted", "card"), ("muted", "pick"), ("go", "card"), ("gotext", "go"), ("warn", "warnbg"), ("barink", "bar")):
             assert ratio(v[fg], v[bg]) >= 4.5, (fg, bg, ratio(v[fg], v[bg]))
+
+
+def test_https_through_the_real_server(m, idp):
+    import urllib.error, urllib.request
+    from waitress.server import create_server
+    signup(m)
+    srv = create_server(m.app, **{**m.SERVER, "host": "127.0.0.1", "port": 0})
+    threading.Thread(target=srv.run, daemon=True).start()
+
+    class Stay(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a): return None
+    req = urllib.request.Request(f"http://127.0.0.1:{srv.effective_port}/auth/login", headers={"X-Forwarded-Proto": "https", "Host": "gifts.example.com"})
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.build_opener(Stay).open(req)
+    q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(e.value.headers["Location"]).query))
+    srv.close()
+    assert q["redirect_uri"] == "https://gifts.example.com/auth/callback"
