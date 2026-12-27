@@ -1,7 +1,7 @@
 """Settings and cache files. Everything lives as JSON in the data folder."""
 import copy, json, os, re, secrets, threading, uuid
 from .critters import CRITTERS
-from .themes import AMOUNTS, COLOR_KEYS, EFFECTS, FONTS, HEADERS, LAYOUTS, MARKS, OCCASIONS, PARTY_COLORS, POPUPS, RIBBONS, SOUNDS, THEMES
+from .themes import AMOUNTS, COLOR_KEYS, EFFECTS, FIELD_KEYS, FONTS, HEADERS, LAYOUTS, MARKS, OCCASIONS, PARTY_COLORS, POPUPS, RIBBONS, SOUNDS, THEMES
 
 DATA = os.environ.get("DATA_DIR", "/data")
 UPLOADS = os.path.join(DATA, "uploads")
@@ -10,7 +10,7 @@ LOCK = threading.RLock()
 DEFAULT = {
     "version": 1, "admin": "", "guest": "",
     "title": "Our Gift Registry", "subtitle": "", "message": "", "footer": "",
-    "occasion": "other", "event_date": "", "countdown": True, "badge": "",
+    "occasion": "other", "event_date": "", "date_label": "", "countdown": True, "details": {}, "thanks": "", "badge": "",
     "brand": {"mode": "monogram", "initials": "", "mark": "ring", "emoji": "🎁", "logo": "", "logo_size": 120, "show_title": True},
     "favicon": {"mode": "auto", "emoji": "🎁", "file": ""},
     "look": {"theme": "nursery", "layout": "cards", "header": "centered", "colors": {}, "font_head": "", "font_body": "",
@@ -75,7 +75,9 @@ def merge(base, new, at=()):
         if k not in new or (not at and k in ("version", "admin", "guest", "sources", "manual", "overrides")):
             continue
         v, here = new[k], at + (k,)
-        if here == ("look", "colors"):
+        if here == ("details",):
+            out[k] = {f: str(x).strip()[:300] for f, x in v.items() if f in FIELD_KEYS and str(x or "").strip()} if isinstance(v, dict) else {}
+        elif here == ("look", "colors"):
             out[k] = {c: x for c, x in v.items() if c in COLOR_KEYS and re.fullmatch(r"#[0-9a-fA-F]{6}", str(x))} if isinstance(v, dict) else {}
         elif isinstance(d, dict):
             out[k] = merge(out.get(k, d), v, here)

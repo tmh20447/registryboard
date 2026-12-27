@@ -60,6 +60,9 @@ h1{font-size:clamp(2.3rem,6vw,4rem);font-weight:700}
 
 /* message, store links, filters */
 .message{max-width:62ch;margin:0 auto 28px;text-align:center;white-space:pre-line;text-wrap:pretty}
+.details{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 40px;margin:0 auto 28px;max-width:900px;text-align:center}
+.details dt{color:var(--page-muted);font-size:.92rem}
+.details dd{margin:0;font-weight:600;overflow-wrap:anywhere;max-width:34ch}
 .stores{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:24px}
 .stores a{color:var(--ink);display:flex;align-items:center;gap:9px;min-height:44px;padding:0 16px;background:var(--surface);border:1px solid var(--line);border-radius:99px;text-decoration:none;font-weight:600}
 .stores a:hover{border-color:var(--accent)}
@@ -69,6 +72,7 @@ i{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;box-sh
 .filters[hidden]{display:none}
 .filters :is(input,select){font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:min(var(--radius),12px);height:44px;padding:0 12px;min-width:0}
 .filters input{flex:1 1 150px}
+.filters select{max-width:200px}
 .filters input::placeholder{color:var(--muted);opacity:1}
 .group{margin-bottom:44px}
 h2{font-size:clamp(1.5rem,3vw,2rem);margin-bottom:18px}
@@ -221,7 +225,7 @@ footer p+p{margin-top:6px}
   [data-header=split] .top .wrap{grid-template-columns:1fr;gap:26px}
   [data-header=split] .photo{order:-1}
   [data-header=banner] .when{margin-left:0}
-  .filters input{flex-basis:100%}.filters select{flex:1 1 40%}
+  .filters input{flex-basis:100%}.filters select{flex:1 1 40%;max-width:none}
   .filters{position:static}
   .items,[data-layout=spotlight] .items{grid-template-columns:1fr 1fr;gap:12px}
   .body{padding:11px 12px 12px}h3{font-size:.94rem}

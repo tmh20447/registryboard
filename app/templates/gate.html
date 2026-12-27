@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ 'Sign in' if kind == 'admin' else cfg.title }}</title>
+<title>{{ cfg.title if kind == 'guest' else 'Sign in' }}</title>
 <link rel="icon" href="/favicon.svg?v={{ version }}"><link rel="stylesheet" href="/fonts.css">
 <style>:root{ {{ vars }} }
 *{box-sizing:border-box;margin:0}body{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body)}
@@ -8,10 +8,13 @@ form{width:min(380px,100%);background:var(--surface);border:1px solid var(--line
 h1{font:700 1.8rem/1.15 var(--font-head)}label{font-weight:600}
 input,button{font:inherit;height:48px;border-radius:min(var(--radius),12px);width:100%}
 input{border:1px solid var(--muted);padding:0 14px;background:var(--bg);color:var(--ink)}button{border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
+.btn{display:grid;place-items:center;height:48px;border-radius:min(var(--radius),12px);background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}a{color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}.err{font-weight:600}</style></head>
-<body><form method="post" action="{{ url_for('login' if kind == 'admin' else 'enter') }}">
-<h1>{{ 'Manage your registry' if kind == 'admin' else cfg.title }}</h1>
+<body><form method="post" action="{{ url_for('enter' if kind == 'guest' else 'login') }}">
+<h1>{{ "You're not signed in" if kind == 'failed' else 'Manage your registry' if kind == 'admin' else cfg.title }}</h1>
+{% if kind == 'failed' %}<p role="alert">{{ error }}</p><a class="btn" href="/auth/login">Try again</a>{% if not only %}<a href="/login">Use the password instead</a>{% endif %}</form></body></html>{% else %}
+{% if sso %}<a class="btn" href="/auth/login">Sign in with {{ sso }}</a><p>Or use the admin password:</p>{% endif %}
 {% if kind == 'guest' %}<p>Enter the password from your invitation.</p>{% endif %}
-<label for="p">Password</label><input id="p" type="password" name="password" required autofocus autocomplete="{{ 'current-password' if kind == 'admin' else 'off' }}">
+<label for="p">Password</label><input id="p" type="password" name="password" required{{ '' if sso else ' autofocus' }} autocomplete="{{ 'current-password' if kind == 'admin' else 'off' }}">
 {% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
-<button>{{ 'Sign in' if kind == 'admin' else 'See the registry' }}</button></form></body></html>
+<button>{{ 'Sign in' if kind == 'admin' else 'See the registry' }}</button></form></body></html>{% endif %}

@@ -58,7 +58,7 @@
         {% if cfg.badge %}<p class="badge">{{ cfg.badge }}</p>{% endif %}
         <h1{% if not brand.show_title %} class="sr"{% endif %}>{{ cfg.title }}</h1>
         {% if cfg.subtitle %}<p class="subtitle">{{ cfg.subtitle }}</p>{% endif %}
-        {% if when %}<p class="when">{{ when.label }}{% if when.days is not none %} <b>{{ 'Today!' if when.days == 0 else 'Tomorrow' if when.days == 1 else when.days ~ ' days to go' }}</b>{% endif %}</p>{% endif %}
+        {% if when %}<p class="when">{% if date_label %}{{ date_label }} {% endif %}{{ when.label }}{% if when.days is not none %} <b>{{ 'Today!' if when.days == 0 else 'Tomorrow' if when.days == 1 else when.days ~ ' days to go' }}</b>{% endif %}</p>{% endif %}
       </div>
     </div>
     {% if header == 'split' %}<img class="photo" src="{{ photo }}" alt="">{% endif %}
@@ -67,6 +67,7 @@
 {% if party.ribbon.style == 'sash' and party.ribbon.text %}<div class="ribbon sash"><span>{{ party.ribbon.text }}</span></div>{% endif %}
 <main class="wrap" id="gifts">
   {% if cfg.message %}<p class="message">{{ cfg.message }}</p>{% endif %}
+  {% if details %}<dl class="details">{% for k, v in details %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>{% endif %}
   {% if stores %}<nav class="stores" aria-label="Full registries">
     {% for s in stores %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer"><i style="background:{{ s.color }}"></i>{{ s.name }}{% if s.count %} <span>{{ s.count }}</span>{% endif %}</a>{% endfor %}
   </nav>{% endif %}
@@ -83,7 +84,7 @@
     <div class="items"{% if look.layout == 'shelves' %} tabindex="0" role="group" aria-label="{{ g or 'Gifts' }}"{% endif %}>{% for i in items %}{{ card(i) }}{% endfor %}</div>
   </section>{% endfor %}
   <p class="none" hidden>Nothing matches. <button type="button" class="clear">Clear the filters</button></p>
-  {% else %}<p class="empty">{% if done %}Everything has been bought. Thank you!{% elif stores %}The gift list is loading for the first time. Check back in a minute, or open a store above.{% else %}No gifts have been added yet.{% endif %}</p>{% endif %}
+  {% else %}<p class="empty">{% if done %}{{ thanks }}{% elif stores %}The gift list is loading for the first time. Check back in a minute, or open a store above.{% else %}No gifts have been added yet.{% endif %}</p>{% endif %}
   {% if opt.show_purchased and done %}<section class="group done"><h2>Already bought</h2><div class="items">{% for i in done %}{{ card(i, True) }}{% endfor %}</div></section>{% endif %}
   {% if ideas %}<section class="ideas"><h2>{{ opt.ideas_title }}</h2><div>{% for i in ideas %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer"><img src="{{ i.image }}" alt="{{ i.title or 'Idea' }}" loading="lazy" referrerpolicy="no-referrer">{% if i.title %}<span>{{ i.title }}</span>{% endif %}</a>{% endfor %}</div></section>{% endif %}
 </main>

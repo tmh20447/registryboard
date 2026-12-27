@@ -64,6 +64,12 @@ const upload = (label, p, hint) => {
   const cur = get(p), pick = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async e => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f); try { const d = await api('upload', fd, true); set(p, d.name); render(); } catch (x) { toast(x.message); } } });
   return h('div', {}, h('strong', {}, label), h('div', { class: 'up' }, cur && h('img', { src: '/uploads/' + cur, alt: '' }), pick, h('button', { class: 'btn', type: 'button', onclick: () => pick.click() }, cur ? 'Replace' : 'Upload picture'), cur && h('button', { class: 'plain', type: 'button', onclick: () => { set(p, ''); render(); } }, 'Remove')), hint && h('small', {}, hint));
 };
+function party(k) {
+  const x = boot.parties[k][1], n = x.celebrate, c = cfg.celebrate;
+  Object.assign(c, { effect: n.effect, colors: n.colors, sound: n.sound }); Object.assign(c.ribbon, n.ribbon); Object.assign(c.popup, n.popup); cfg.badge = x.badge;
+  if (x.theme) { cfg.look.theme = x.theme; cfg.look.colors = {}; }
+  if (x.gradient) useGradient(x.gradient); else cfg.look.gradient.on = false;
+}
 const color = (label, p) => h('label', {}, h('input', { type: 'color', value: get(p), oninput: e => set(p, e.target.value) }), label);
 function useGradient(k) { const g = boot.gradients[k]; Object.assign(cfg.look.gradient, { on: true, from: g[1], via: g[2], to: g[3], angle: g[4], shape: 'linear' }); }
 const gradients = () => h('div', { class: 'grads' }, Object.entries(boot.gradients).map(([k, g]) => h('button', { type: 'button', style: `background:linear-gradient(${g[4]}deg,${g[1]},${g[2]},${g[3]});color:${['night', 'rosewood', 'navy'].includes(k) ? '#fff' : '#222'}`, onclick: () => { useGradient(k); changed(); render(); } }, g[0])));
@@ -97,6 +103,23 @@ const views = {
       items.length ? h('div', { class: 'panel' }, h('h2', {}, 'On your page'), q, box) : h('p', { class: 'note' }, running ? 'Reading your stores…' : 'Gifts from your stores will show up here.'),
     ];
   },
+  event() {
+    const o = boot.occasions[cfg.occasion], sug = boot.starters[cfg.occasion], re = () => render();
+    const start = () => {
+      const m = (a, b) => { for (const [k, v] of Object.entries(b)) v && typeof v === 'object' ? m(a[k], v) : a[k] = v; };
+      const keep = cfg.title && !Object.values(boot.occasions).some(x => x.title === cfg.title) ? cfg.title : ''; m(cfg, sug); if (keep) cfg.title = keep;
+      cfg.look.colors = {}; cfg.date_label = ''; cfg.thanks = ''; cfg.look.gradient.on = false; if (o.party) party(o.party); changed(); render(); toast('Filled in. Nothing is saved until you press Save changes');
+    };
+    return [
+      h('div', { class: 'head' }, h('h1', {}, 'Event')),
+      h('div', { class: 'panel' }, choices('What is it for?', 'occasion', boot.occasions, (k, x) => h('span', {}, `${x.emoji} ${x.label}`), 'choices', re)),
+      h('div', { class: 'panel' }, h('div', { class: 'about' }, h('span', { 'aria-hidden': 'true' }, o.emoji), h('div', {}, h('h2', {}, `Set up for: ${o.label}`), h('p', { class: 'hint' }, `Fills in the wording, the ${boot.themes[o.theme].name} theme, the ${boot.layouts[o.layout][0]} layout${o.party ? ' and a matching fanfare' : ''}. Your own title, stores, gifts and pictures stay.`), h('p', {}, h('button', { class: 'btn', onclick: start }, 'Use this setup'))))),
+      h('div', { class: 'panel' }, h('h2', {}, 'Date'), h('div', { class: 'two' }, text('Date', 'event_date', { type: 'date' }), text('Words before the date', 'date_label', { ph: o.when, max: 40 })), check('Count down the days', 'countdown')),
+      h('div', { class: 'panel' }, h('h2', {}, 'Good to know'), h('p', { class: 'hint' }, 'Shown to guests under the title. Leave any of them blank to hide it. Anyone who can open the page can read these, so think twice before adding a home address.'),
+        o.fields.map(([k, label, ph]) => h('label', {}, label, h('input', { value: cfg.details[k] || '', placeholder: ph, maxlength: 300, oninput: e => { cfg.details[k] = e.target.value; if (!e.target.value) delete cfg.details[k]; changed(); } })))),
+      h('div', { class: 'panel' }, h('h2', {}, 'Wording'), text('Message to guests', 'message', { rows: 3, ph: o.message }), text('Buy button', 'options.buy_label', { max: 40 }), text('When everything has been bought', 'thanks', { ph: o.thanks, max: 200 })),
+    ];
+  },
   look() {
     const t = boot.themes[cfg.look.theme], names = { bg: 'Background', surface: 'Cards', ink: 'Text', muted: 'Quiet text', accent: 'Buttons', accent_ink: 'Button text', accent2: 'Second accent', line: 'Lines' };
     const fonts = d => ({ '': `Theme font (${boot.fonts[d][0]})`, ...Object.fromEntries(Object.entries(boot.fonts).map(([k, f]) => [k, f[0]])) });
@@ -118,7 +141,7 @@ const views = {
     const b = cfg.brand, f = cfg.favicon, re = () => render();
     return [
       h('div', { class: 'head' }, h('h1', {}, 'Branding')),
-      h('div', { class: 'panel' }, h('h2', {}, 'Words'), text('Title', 'title', { max: 120 }), text('Line under the title', 'subtitle', { max: 300 }), text('Badge', 'badge', { ph: "It's a girl!", max: 60 }), text('Message to guests', 'message', { rows: 4 }), text('Footer', 'footer')),
+      h('div', { class: 'panel' }, h('h2', {}, 'Words'), text('Title', 'title', { max: 120 }), text('Line under the title', 'subtitle', { max: 300 }), text('Badge', 'badge', { ph: "It's a girl!", max: 60 }), text('Footer', 'footer')),
       h('div', { class: 'panel' }, choices('Mark above the title', 'brand.mode', { monogram: ['Monogram', 'Drawn from your initials'], logo: ['Logo', 'Your own picture'], emoji: ['Emoji', 'One big emoji'], text: ['None', 'Title only'] }, (k, o) => h('span', {}, o[0], h('small', {}, o[1])), 'choices', re),
         b.mode === 'monogram' && [text('Initials', 'brand.initials', { max: 5, ph: 'J&M', hint: 'Up to 5 characters. Left blank, they come from the title.' }), choices('Style', 'brand.mark', boot.marks, (k, o) => h('span', {}, o))],
         b.mode === 'logo' && upload('Logo', 'brand.logo', 'A PNG or SVG with a clear background works best.'),
@@ -132,11 +155,12 @@ const views = {
   },
   party() {
     const c = cfg.celebrate, p = c.popup, re = () => render(), show = w => { play = w; preview(); };
-    const pick = k => { const x = boot.parties[k][1], n = x.celebrate; Object.assign(c, { effect: n.effect, colors: n.colors, sound: n.sound }); Object.assign(c.ribbon, n.ribbon); Object.assign(p, n.popup); cfg.badge = x.badge; if (x.theme) { cfg.look.theme = x.theme; cfg.look.colors = {}; } if (x.gradient) useGradient(x.gradient); else cfg.look.gradient.on = false; changed(); render(); show(p.kind === 'none' ? 'effect' : 'popup'); clearTimeout(timer); };
+    const pick = k => { party(k); changed(); render(); show(p.kind === 'none' ? 'effect' : 'popup'); clearTimeout(timer); };
+    const mine = boot.occasions[cfg.occasion].party, order = Object.entries(boot.parties).sort((a, b) => (b[0] === mine) - (a[0] === mine));
     const swatch = (k, o) => h('span', {}, h('b', { style: `background:${(o[1] || (k === 'custom' ? [c.color1] : [boot.themes[cfg.look.theme].accent]))[0]}` }), h('b', { style: `background:${(o[1] || (k === 'custom' ? [0, c.color2] : [0, boot.themes[cfg.look.theme].accent2]))[1]}` }), o[0]);
     return [
       h('div', { class: 'head' }, h('h1', {}, 'Fanfare')),
-      h('div', { class: 'panel' }, h('h2', {}, 'Start from'), h('p', { class: 'hint' }, 'Fills in the ribbon, pop-up, colors and background. Change anything after.'), h('div', { class: 'row' }, Object.entries(boot.parties).map(([k, o]) => h('button', { class: 'btn', onclick: () => pick(k) }, o[0])))),
+      h('div', { class: 'panel' }, h('h2', {}, 'Start from'), h('p', { class: 'hint' }, 'Fills in the ribbon, pop-up, colors and background. Change anything after.'), h('div', { class: 'row' }, order.map(([k, o]) => h('button', { class: 'btn', onclick: () => pick(k) }, o[0])))),
       h('div', { class: 'panel' }, choices('Colors for the ribbon, pop-up and effects', 'celebrate.colors', boot.partyColors, swatch, 'swatches', re), c.colors === 'custom' && h('div', { class: 'colors' }, color('Main', 'celebrate.color1'), color('Second', 'celebrate.color2'))),
       h('div', { class: 'panel' }, h('h2', {}, 'Effect'), h('div', { class: 'two' }, select('When the page opens', c.effect, boot.effects, v => { set('celebrate.effect', v); show('effect'); clearTimeout(timer); }), select('How much', c.amount, boot.amounts, v => set('celebrate.amount', v))),
         select('Sound', c.sound, boot.sounds, v => set('celebrate.sound', v), 'Browsers only allow sound after a tap, so guests hear it when they tap the pop-up.'),
@@ -153,11 +177,13 @@ const views = {
     const pass = async b => { try { const d = await api('password', b); locked = d.guest_locked; toast('Password updated'); render(); } catch (e) { toast(e.message); } };
     return [
       h('div', { class: 'head' }, h('h1', {}, 'Settings')),
-      h('div', { class: 'panel' }, h('h2', {}, 'Event'), select('What is it for?', cfg.occasion, Object.fromEntries(Object.entries(boot.occasions).map(([k, v]) => [k, v[0]])), v => set('occasion', v), 'Also decides how gifts are sorted into categories.'), text('Date', 'event_date', { type: 'date' }), check('Count down the days', 'countdown')),
-      h('div', { class: 'panel' }, h('h2', {}, 'What guests see'), check('Prices', o + 'show_prices'), check('Store names', o + 'show_stores'), check('Search and filters', o + 'show_filters'), check('Sort gifts into categories', o + 'group'), check('Gifts already bought', o + 'show_purchased', 'In their own section at the bottom.'), text('Button text', o + 'buy_label', { max: 40 }), text('Heading for ideas', o + 'ideas_title', { max: 60 })),
+      h('div', { class: 'panel' }, h('h2', {}, 'What guests see'), check('Prices', o + 'show_prices'), check('Store names', o + 'show_stores'), check('Search and filters', o + 'show_filters'), check('Sort gifts into categories', o + 'group'), check('Gifts already bought', o + 'show_purchased', 'In their own section at the bottom.'), text('Heading for ideas', o + 'ideas_title', { max: 60 })),
       h('div', { class: 'panel' }, h('h2', {}, 'Reading the stores'), text('Minutes between checks', o + 'refresh_minutes', { type: 'number', hint: 'From 15 to 1440. Checking too often can make a store block you.' }), check('Ask search engines not to list this page', o + 'hide_from_search')),
       h('div', { class: 'panel' }, h('h2', {}, 'Guest password'), h('p', { class: 'hint' }, locked ? 'Guests need a password to see the page.' : 'Anyone with the link can see the page.'), h('label', {}, 'New guest password', guest), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => guest.value ? pass({ kind: 'guest', password: guest.value }) : toast('Type a password first') }, locked ? 'Change it' : 'Turn on'), locked && h('button', { class: 'plain', onclick: () => pass({ kind: 'guest', password: '' }) }, 'Turn off'))),
-      h('div', { class: 'panel' }, h('h2', {}, 'Admin password'), h('div', { class: 'two' }, h('label', {}, 'Current', cur), h('label', {}, 'New', pw)), h('div', {}, h('button', { class: 'btn', onclick: () => pass({ kind: 'admin', current: cur.value, password: pw.value }) }, 'Change password'))),
+      h('div', { class: 'panel' }, h('h2', {}, 'Single sign-on'), boot.sso.on
+        ? h('p', {}, `Admins can sign in with ${boot.sso.name}.` + (boot.sso.user ? ` You're signed in as ${boot.sso.user}.` : '') + (boot.sso.only ? ' The admin password is turned off.' : ''))
+        : h('p', { class: 'hint' }, 'Sign in with Authentik or another OpenID Connect provider. Turn it on in the container settings with OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_ADMINS. The README has the steps.')),
+      !boot.sso.only && h('div', { class: 'panel' }, h('h2', {}, 'Admin password'), h('div', { class: 'two' }, !boot.sso.user && h('label', {}, 'Current', cur), h('label', {}, 'New', pw)), h('div', {}, h('button', { class: 'btn', onclick: () => pass({ kind: 'admin', current: cur.value, password: pw.value }) }, 'Change password'))),
     ];
   },
 };
@@ -201,11 +227,12 @@ function gift(i) {
   return row;
 }
 
+const modeBox = $('#mode'); modeBox.value = mode.get(); modeBox.onchange = () => mode.set(modeBox.value);
 function render() { $('#main').replaceChildren(...views[tab]().flat(9).filter(Boolean)); }
 function open(t, push = true) {
   tab = views[t] ? t : 'stores';
   $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-  const live = ['look', 'brand', 'party'].includes(tab);
+  const live = ['event', 'look', 'brand', 'party'].includes(tab);
   $('#side').hidden = !live; $('.shell').classList.toggle('split', live);
   if (push) history.replaceState(null, '', '#' + tab);
   render(); if (live) { fit(); preview(); } scrollTo(0, 0);

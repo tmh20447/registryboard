@@ -55,39 +55,7 @@ HEADERS = {
 
 MARKS = {"ring": "Ring", "crest": "Crest", "stacked": "Stacked", "script": "Script", "block": "Block", "wreath": "Wreath"}
 
-OCCASIONS = {  # key: label, default title, badge, emoji, groups
-    "baby": ("Baby", "Our Baby Registry", "", "🍼", "baby"),
-    "wedding": ("Wedding", "Our Wedding Registry", "", "💍", "home"),
-    "birthday": ("Birthday", "Birthday Wish List", "", "🎂", None),
-    "housewarming": ("Housewarming", "Housewarming Registry", "", "🏡", "home"),
-    "graduation": ("Graduation", "Graduation Wish List", "", "🎓", None),
-    "holiday": ("Holiday", "Holiday Wish List", "", "🎁", None),
-    "other": ("Something else", "Our Gift Registry", "", "🎁", None),
-}
-
-# First match wins. Items that match nothing keep the store's own category.
-GROUPS = {
-    "baby": [
-        ("Funds & gift cards", r"\bfund\b|gift card"),
-        ("For the parents", r"postpartum|maternity|nursing pad|perineal|belly band|mom\b"),
-        ("Diapering", r"diaper|wipes?\b|changing (pad|table)|rash cream"),
-        ("Bath & care", r"\bbath|tub\b|shampoo|lotion|towel|washcloth|thermometer|nasal|nail|groom|humidifier|health|medicine"),
-        ("Feeding", r"bottle|bib\b|bibs\b|burp|breast|nursing|formula|high ?chair|pacifier|sippy|spoon|feeding|steriliz"),
-        ("On the go", r"car seat|stroller|carrier|diaper bag|travel|wagon|car mirror"),
-        ("Sleep & nursery", r"crib|mattress|bassinet|swaddle|sleep|monitor|sound machine|night ?light|blanket|sheet|nursery|rocker|glider|dresser|bedding|decor|furniture"),
-        ("Clothing", r"onesie|bodysuit|pajama|sock|mitten|\bhat\b|outfit|romper|cloth(es|ing)|apparel|shoes?\b"),
-        ("Play & books", r"\btoys?\b|book|play|rattle|teether|activity|bouncer|swing|plush|gym"),
-    ],
-    "home": [
-        ("Funds & gift cards", r"\bfund\b|gift card"),
-        ("Kitchen", r"knife|knives|pan\b|pans\b|\bpots?\b|cook|bak(e|ing)|mixer|blender|toaster|kettle|coffee|cutting board|kitchen|dutch oven|skillet|utensil|air fryer"),
-        ("Table & bar", r"plate|bowl|\bmugs?\b|glass|flatware|dinnerware|cutlery|serv(e|ing)|wine|cocktail|decanter|napkin|tablecloth"),
-        ("Bed & bath", r"sheet|duvet|comforter|pillow|blanket|quilt|towel|bath|robe|mattress|bedding"),
-        ("Cleaning & laundry", r"vacuum|laundry|iron\b|steamer|mop\b|broom|hamper|trash"),
-        ("Living & decor", r"lamp|rug\b|vase|frame|candle|decor|throw|sofa|chair|table|clock|mirror|plant"),
-        ("Outdoor & travel", r"grill|patio|garden|luggage|suitcase|camp|cooler|tent"),
-    ],
-}
+from .occasions import FIELD_KEYS, GROUPS, OCCASIONS  # noqa: E402,F401
 
 
 def font_css(prefix):
@@ -134,6 +102,17 @@ PARTIES = {  # one-tap starting points; every part can be changed afterwards
     "twins": ("Twins", _set("balloons", "both", "sash", "Two on the way", "message", "", "It's twins!", "Double the love, and double the diapers.", "See the registry", "👶", "both")),
     "surprise": ("Keeping it a surprise", _set("stars", "neutral", "sash", "It's a surprise", "message", "", "Boy or girl? We're waiting too!", "We'll all find out on the big day.", "See the registry", "🐣", "honey")),
     "wedding": ("Wedding", _set("hearts", "gold", "bow", "", "none", "", "", "", "", "💍", "")),
+    "adoption": ("Welcome home", _set("hearts", "gold", "sash", "Welcome home", "message", "", "Our family is growing!", "Thank you for celebrating with us.", "See the list", "💛", "honey")),
+    "honeymoon": ("Honeymoon", _set("bubbles", "blue", "none", "", "none", "", "", "", "", "🌴", "lagoon")),
+    "anniversary": ("Anniversary", _set("fireworks", "gold", "bow", "", "none", "", "", "", "", "🥂", "navy")),
+    "graduation": ("Graduation", _set("confetti", "gold", "corner", "Congrats, grad!", "message", "", "We did it!", "Thank you for cheering all the way.", "See the list", "🎓", "", sound="fanfare")),
+    "housewarming": ("Housewarming", _set("confetti", "neutral", "sash", "Home sweet home", "none", "", "", "", "", "🏡", "")),
+    "holiday": ("Holiday", _set("stars", "gold", "bow", "", "none", "", "", "", "", "🎁", "", sound="chime")),
+    "retirement": ("Retirement", _set("streamers", "gold", "sash", "Officially retired", "none", "", "", "", "", "⛳", "lagoon")),
+    "pet": ("New pet", _set("hearts", "neutral", "sash", "Meet the new family member", "guess", "Who's moving in?", "Say hello to", "Treats welcome.", "See the list", "🐾", "", sound="chime")),
+    "classroom": ("Classroom", _set("stars", "bright", "sash", "Thank you!", "none", "", "", "", "", "🍎", "")),
+    "drive": ("Donation drive", _set("hearts", "neutral", "none", "", "none", "", "", "", "", "🤝", "")),
+    "kids": ("Kid's birthday", _set("balloons", "bright", "sash", "Happy birthday!", "message", "", "It's party time!", "Thanks for celebrating with us.", "See the wish list", "🎈", "", sound="musicbox")),
     "birthday": ("Birthday", _set("streamers", "bright", "sash", "Happy birthday!", "none", "", "", "", "", "🎂", "honey")),
 }
 

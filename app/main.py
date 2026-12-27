@@ -3,8 +3,9 @@ import copy, hashlib, hmac, io, logging, os, re, secrets, threading, time
 from datetime import date, datetime
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from markupsafe import Markup
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
-from . import brand, config, demo, scrape, themes
+from . import auth, brand, config, demo, scrape, themes
 from .critters import CRITTERS
 
 VERSION = os.environ.get("APP_VERSION", "dev")
@@ -16,6 +17,7 @@ log = logging.getLogger("registryboard")
 app = Flask(__name__)
 app.config.update(MAX_CONTENT_LENGTH=12 * 1024 * 1024, SESSION_COOKIE_NAME="registryboard", SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_HTTPONLY=True, PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 30)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1, x_host=0)  # so links are https behind a proxy
 app.json.sort_keys = False
 app.jinja_env.policies["json.dumps_kwargs"] = {"sort_keys": False}
 app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
@@ -65,7 +67,7 @@ def loop():
 
 # ------------------------------------------------------------------ page data
 def group_of(item, cfg):
-    kind = themes.OCCASIONS[cfg["occasion"]][4]
+    kind = themes.OCCASIONS[cfg["occasion"]]["groups"]
     if item.get("fund"):
         return "Funds & gift cards"
     for text in (item["title"], item.get("category") or ""):
@@ -161,6 +163,8 @@ def page(cfg, preview=False):
     needed = [i for i in gifts if i["needed"]]
     done = [i for i in gifts if not i["needed"]]
     needed.sort(key=lambda i: (not i["must_have"], bool(i.get("fund"))))
+    occ = themes.OCCASIONS[cfg["occasion"]]
+    details = [(label, cfg["details"][k]) for k, label, _ in occ["fields"] if cfg["details"].get(k)]
     groups = {}
     for i in needed:
         groups.setdefault(i["group"], []).append(i)
@@ -173,7 +177,7 @@ def page(cfg, preview=False):
         groups = {"": needed}
     t = themes.THEMES[cfg["look"]["theme"]]
     return render_template(
-        "public.html", cfg=cfg, look=cfg["look"], opt=cfg["options"], brand=cfg["brand"], groups=groups, categories=categories, needed=needed, done=done, ideas=ideas,
+        "public.html", cfg=cfg, look=cfg["look"], opt=cfg["options"], brand=cfg["brand"], groups=groups, categories=categories, details=details, date_label=cfg["date_label"] or occ["when"], thanks=cfg["thanks"] or occ["thanks"], needed=needed, done=done, ideas=ideas,
         stores=stores, updated=updated, when=countdown(cfg), vars=Markup(theme_vars(cfg)), pattern=t["pattern"] if cfg["look"]["pattern"] else "none",
         mark=Markup(brand.mark(cfg, on=[cfg["look"]["gradient"][k] for k in ("from", "via", "to")] if cfg["look"]["gradient"]["on"] and cfg["look"]["header"] not in ("banner", "cover") else ())), version=brand.version(cfg), preview=preview,
         party=cfg["celebrate"], party_key=hashlib.sha1(repr(cfg["celebrate"]).encode()).hexdigest()[:10], play=request.args.get("play", "") if preview else "auto",
@@ -189,7 +193,7 @@ def via_proxy():
 
 def is_admin(cfg):
     # Tied to the password hash, so changing the password signs everyone else out.
-    return via_proxy() or bool(cfg["admin"] and session.get("admin") == cfg["admin"][-16:])
+    return via_proxy() or auth.still_allowed(session.get("oidc")) or bool(not auth.ONLY and cfg["admin"] and session.get("admin") == cfg["admin"][-16:])
 
 
 def throttled():
@@ -203,11 +207,13 @@ def throttled():
 @app.before_request
 def gate():
     ep = request.endpoint or ""
-    if ep in ("health", "static", "favicon_svg", "favicon", "icon_png", "fonts"):
+    if ep in ("health", "static", "favicon_svg", "favicon", "icon_png", "fonts", "oidc_login", "oidc_callback"):
         return None
     cfg = config.load()
     request.cfg = cfg
     if not cfg["admin"]:
+        if auth.ONLY and not auth.still_allowed(session.get("oidc")):
+            return redirect(url_for("oidc_login"))
         return None if ep == "setup" else redirect(url_for("setup"))
     if ep == "setup":
         return redirect(url_for("admin"))
@@ -239,33 +245,35 @@ def headers(r):
 @app.route("/setup", methods=["GET", "POST"])
 def setup():
     cfg, error = request.cfg, ""
+    sso = auth.still_allowed(session.get("oidc"))  # signed in with the provider: a password is optional
+    exists = os.path.exists(config.path("config.json"))
     if request.method == "POST":
         f = request.form
-        if len(f.get("password", "")) < 8:
+        pw = f.get("password", "")
+        if len(pw) < 8 and not (sso and not pw):
             error = "Use at least 8 characters for the password."
-        elif f["password"] != f.get("password2"):
+        elif pw != f.get("password2", ""):
             error = "The two passwords don't match."
         else:
-            if cfg["sources"] or os.path.exists(config.path("config.json")):  # password reset: keep everything else
-                cfg["admin"] = generate_password_hash(f["password"])
-                config.save(cfg)
-                sign_in(cfg)
-                wake.set()
-                return redirect(url_for("admin"))
-            occ = f.get("occasion") if f.get("occasion") in themes.OCCASIONS else "other"
-            o = themes.OCCASIONS[occ]
-            cfg = config.merge(cfg, {"occasion": occ, "title": f.get("title") or o[1], "event_date": f.get("event_date", ""),
-                                     "brand": {"emoji": o[3], "initials": f.get("initials", "")}, "favicon": {"emoji": o[3]},
-                                     "look": {"theme": f.get("theme", "")}})
-            urls = f.get("urls", "").split()
-            cfg["sources"] = config.clean_sources([{"url": u, "kind": "ideas" if "pinterest." in u else "registry"} for u in urls])
-            cfg["admin"] = generate_password_hash(f["password"])
+            if not exists:
+                occ = f.get("occasion") if f.get("occasion") in themes.OCCASIONS else "other"
+                cfg = config.merge(cfg, starter(occ, f.get("theme", "")))
+                cfg = config.merge(cfg, {"title": f.get("title") or cfg["title"], "event_date": f.get("event_date", ""), "brand": {"initials": f.get("initials", "")}})
+                cfg["sources"] = config.clean_sources([{"url": u, "kind": "ideas" if "pinterest." in u else "registry"} for u in f.get("urls", "").split()])
+            cfg["admin"] = generate_password_hash(pw or secrets.token_hex(32))
             config.save(cfg)
             sign_in(cfg)
             wake.set()
             return redirect(url_for("admin"))
-    return render_template("setup.html", occasions=themes.OCCASIONS, themes=themes.THEMES, error=error, form=request.form, reset=os.path.exists(config.path("config.json")),
-                           urls=os.environ.get("REGISTRY_URLS", "").replace(",", "\n").replace(" ", "\n"))
+    return render_template("setup.html", occasions=themes.OCCASIONS, themes=themes.THEMES, error=error, form=request.form, reset=exists, sso=sso,
+                           sso_name=auth.NAME if auth.on() else "", urls=os.environ.get("REGISTRY_URLS", "").replace(",", "\n").replace(" ", "\n"))
+
+
+def starter(occ, theme=""):
+    """Suggested wording and look for an occasion."""
+    o = themes.OCCASIONS[occ]
+    return {"occasion": occ, "title": o["title"], "subtitle": o["subtitle"], "message": o["message"], "brand": {"emoji": o["emoji"]}, "favicon": {"emoji": o["emoji"]},
+            "look": {"theme": theme or o["theme"], "layout": o["layout"]}, "options": {"buy_label": o["buy"]}}
 
 
 def sign_in(cfg):
@@ -278,6 +286,8 @@ def login():
     cfg, error = request.cfg, ""
     if is_admin(cfg):
         return redirect(url_for("admin"))
+    if auth.ONLY:
+        return redirect(url_for("oidc_login"))
     if request.method == "POST":
         if throttled():
             error = "Too many tries. Wait 15 minutes."
@@ -287,7 +297,42 @@ def login():
         else:
             fails[request.remote_addr].append(time.time())
             error = "That password isn't right."
-    return render_template("gate.html", kind="admin", cfg=cfg, vars=Markup(theme_vars(cfg)), error=error, version=brand.version(cfg)), 401 if error else 200
+    return render_template("gate.html", kind="admin", cfg=cfg, vars=Markup(theme_vars(cfg)), error=error, version=brand.version(cfg), sso=auth.NAME if auth.on() else ""), 401 if error else 200
+
+
+@app.get("/auth/login")
+def oidc_login():
+    if not auth.on():
+        abort(404)
+    try:
+        return redirect(auth.start(session, callback_url()))
+    except auth.AuthError as e:
+        return auth_failed(str(e))
+
+
+@app.get("/auth/callback")
+def oidc_callback():
+    if not auth.on():
+        abort(404)
+    try:
+        who = auth.finish(session, request.args, callback_url())
+    except auth.AuthError as e:
+        return auth_failed(str(e))
+    session.clear()
+    session.permanent = True
+    session["oidc"], session["csrf"] = who, secrets.token_hex(16)
+    return redirect(url_for("admin"))
+
+
+def callback_url():
+    base = os.environ.get("PUBLIC_URL", "").rstrip("/")
+    return base + "/auth/callback" if base else url_for("oidc_callback", _external=True)
+
+
+def auth_failed(msg):
+    log.warning("sign-in: %s", msg)
+    cfg = config.load()
+    return render_template("gate.html", kind="failed", cfg=cfg, vars=Markup(theme_vars(cfg)), error=msg, version=brand.version(cfg), sso=auth.NAME, only=auth.ONLY), 403
 
 
 @app.post("/enter")
@@ -387,6 +432,7 @@ def admin():
     session.setdefault("csrf", secrets.token_hex(16))
     return render_template("admin.html", csrf=session["csrf"], version=VERSION, icon=brand.version(request.cfg), boot={
         "themes": themes.THEMES, "layouts": themes.LAYOUTS, "headers": themes.HEADERS, "marks": themes.MARKS, "occasions": themes.OCCASIONS,
+        "starters": {k: starter(k) for k in themes.OCCASIONS}, "sso": {"on": auth.on(), "name": auth.NAME, "only": auth.ONLY, "user": (session.get("oidc") or {}).get("name", "")},
         "effects": themes.EFFECTS, "amounts": themes.AMOUNTS, "sounds": themes.SOUNDS, "ribbons": themes.RIBBONS, "popups": themes.POPUPS, "critters": {k: v[0] for k, v in CRITTERS.items()},
         "partyColors": themes.PARTY_COLORS, "gradients": themes.GRADIENTS, "parties": themes.PARTIES,
         "fonts": {k: v[:2] for k, v in themes.FONTS.items()}, "stores": sorted({s[1] for s in scrape.STORES.values()} - {"Pinterest"}),
@@ -508,12 +554,13 @@ def api_password():
         pw = b.get("password", "")
         cfg["guest"] = generate_password_hash(pw) if pw else ""
     else:
-        if not via_proxy() and not check_password_hash(cfg["admin"], b.get("current", "")):
+        if not via_proxy() and not auth.still_allowed(session.get("oidc")) and not check_password_hash(cfg["admin"], b.get("current", "")):
             return jsonify(error="The current password isn't right."), 400
         if len(b.get("password", "")) < 8:
             return jsonify(error="Use at least 8 characters."), 400
         cfg["admin"] = generate_password_hash(b["password"])
-        session["admin"] = cfg["admin"][-16:]
+        if "oidc" not in session:
+            session["admin"] = cfg["admin"][-16:]
     config.save(cfg)
     return jsonify(ok=True, guest_locked=bool(cfg["guest"]))
 

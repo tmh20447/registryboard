@@ -10,20 +10,25 @@
   <Support>https://github.com/tmh20447/registryboard/issues</Support>
   <Project>https://github.com/tmh20447/registryboard</Project>
   <ReadMe>https://raw.githubusercontent.com/tmh20447/registryboard/main/README.md</ReadMe>
-  <Overview>Puts all of your gift registries on one page that you host yourself. Paste the share links from Amazon, Walmart, Target, Babylist or any other store, and guests see a single list of what is still needed. Gifts drop off after they are bought, for every store that shows purchase counts. For baby showers, weddings, birthdays, housewarmings and holidays. Comes with 13 themes, 6 layouts, 4 headers, custom colors and CSS, a monogram maker, logo and favicon options, confetti and other effects, ribbons, boy/girl pop-ups, a countdown, search and filters, an optional guest password, and Pinterest boards as gift ideas. Everything is set up in the web page.</Overview>
+  <Overview>Puts all of your gift registries on one page that you host yourself. Paste the share links from Amazon, Walmart, Target, Babylist or any other store, and guests see a single list of what is still needed. Gifts drop off after they are bought, for every store that shows purchase counts.&#xD;
+&#xD;
+Made for 17 kinds of registry: baby, baby sprinkle, adoption, wedding, bridal shower, honeymoon, anniversary, birthday, kid's birthday, graduation, housewarming, holiday, retirement, new pet, classroom wish list, donation drive, and anything else. Each one starts with its own wording, look, categories and details for guests.&#xD;
+&#xD;
+Comes with 13 themes, 6 layouts, custom colors and CSS, a monogram maker, logo and favicon options, confetti and other effects, ribbons, boy/girl and mystery name pop-ups, a countdown, search and filters, an optional guest password, and Pinterest boards as gift ideas. The admin has dark mode and can sign in with Authentik or any OpenID Connect provider. Everything else is set up in the web page.</Overview>
   <Category>HomeAutomation: Productivity: Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:8080]/admin</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/tmh20447/registryboard/main/templates/registryboard.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/tmh20447/registryboard/main/icon.png</Icon>
   <Screenshot>https://raw.githubusercontent.com/tmh20447/registryboard/main/docs/screenshots/themes.png</Screenshot>
   <Screenshot>https://raw.githubusercontent.com/tmh20447/registryboard/main/docs/screenshots/fanfare.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/tmh20447/registryboard/main/docs/screenshots/occasions.png</Screenshot>
   <Screenshot>https://raw.githubusercontent.com/tmh20447/registryboard/main/docs/screenshots/admin.png</Screenshot>
   <ExtraParams/>
   <PostArgs/>
   <CPUset/>
   <DonateText/>
   <DonateLink/>
-  <ExtraSearchTerms>gift registry baby registry wedding registry wishlist wish list amazon walmart target babylist birthday shower</ExtraSearchTerms>
+  <ExtraSearchTerms>gift registry baby registry wedding registry wishlist wish list amazon walmart target babylist birthday shower graduation housewarming holiday christmas honeymoon anniversary retirement pet classroom teacher donation drive charity authentik oidc sso</ExtraSearchTerms>
   <License>MIT</License>
   <Changes>See https://github.com/tmh20447/registryboard/releases</Changes>
   <Date>2026-12-27</Date>
@@ -31,7 +36,14 @@
   <Config Name="WebUI Port" Target="8080" Default="8385" Mode="tcp" Description="Port for the registry page. The admin is at /admin." Type="Port" Display="always" Required="true" Mask="false">8385</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/registryboard" Mode="rw" Description="Settings, uploaded pictures and the saved gift list." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/registryboard</Config>
   <Config Name="Registry links (optional)" Target="REGISTRY_URLS" Default="" Description="Share links to fill in on the setup page, separated by commas. You can also just paste them there." Type="Variable" Display="always" Required="false" Mask="false"/>
-  <Config Name="Reverse proxy secret (optional)" Target="PROXY_SECRET" Default="" Description="Lets Authentik or another sign-in proxy open the admin without a second login. Your proxy must send this value in an X-RegistryBoard-Proxy header together with X-authentik-username. Leave blank to use the built-in password." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Authentik: provider address" Target="OIDC_ISSUER" Default="" Description="Optional. Sign in to the admin with Authentik or any OpenID Connect provider. For Authentik: https://auth.example.com/application/o/registryboard/ (the redirect URI to add there is http://YOUR-SERVER:8385/auth/callback). Leave blank to use the built-in password." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Authentik: client ID" Target="OIDC_CLIENT_ID" Default="" Description="The Client ID from the provider. A Public client works and needs no secret." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Authentik: who can manage" Target="OIDC_ADMINS" Default="" Description="Usernames, verified email addresses or group:Name, separated by commas. Nobody else can sign in to the admin." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Authentik: turn off the password" Target="OIDC_ONLY" Default="false|true" Description="true means the admin only opens through your provider." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="Authentik: client secret" Target="OIDC_CLIENT_SECRET" Default="" Description="Only for a Confidential client." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Authentik: button name" Target="OIDC_NAME" Default="Authentik" Description="The name shown on the sign-in button." Type="Variable" Display="advanced" Required="false" Mask="false">Authentik</Config>
+  <Config Name="Public address" Target="PUBLIC_URL" Default="" Description="Only if sign-in returns to the wrong address, for example https://gifts.example.com" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Reverse proxy secret (optional)" Target="PROXY_SECRET" Default="" Description="For forward-auth proxies, in place of the login settings above. Opens the admin without a second login. Your proxy must send this value in an X-RegistryBoard-Proxy header together with X-authentik-username. Leave blank to use the built-in password." Type="Variable" Display="advanced" Required="false" Mask="true"/>
   <Config Name="PUID" Target="PUID" Default="99" Description="User that owns the data folder." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Description="Group that owns the data folder." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
 </Container>

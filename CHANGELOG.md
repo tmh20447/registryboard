@@ -1,14 +1,25 @@
 # Changelog
 
-## [1.2.1] - 2026-12-27
-### Fixed
-- Resetting a forgotten admin password no longer replaces your stores and theme. The setup page now only asks for the new password
-
+## [1.3.0] - 2026-12-27
 ### New
+- **17 kinds of registry:** baby, baby sprinkle, adoption, wedding, bridal shower, honeymoon, anniversary, birthday, kid's birthday, graduation, housewarming, holiday, retirement, new pet, classroom, donation drive, or something else
+- **Event tab:** pick the kind and press "Use this setup" to fill in wording, a matching look and a fanfare. Add details for guests, like sizes, colors, a teacher's name or drop-off hours
+- **Better categories:** gifts are sorted to fit the kind of registry
+- **Sign in with Authentik** or any OpenID Connect provider, with a list of who can manage the page and an option to turn the password off
+- **Dark mode** for the admin and setup pages
+- **More fanfare starting points:** welcome home, honeymoon, anniversary, graduation, housewarming, holiday, retirement, new pet, classroom, donation drive and kid's birthday
 - Set the admin password from a terminal: `docker exec -it RegistryBoard python -m app.password`
 
+### Changed
+- The date now has words in front of it, such as "Arriving" or "The big day". Change them on the Event tab
+- The event, message and buy button settings moved to the Event tab
+
+### Fixed
+- Resetting a forgotten admin password no longer replaces your stores and theme
+- Link previews and sign-in links use https behind a reverse proxy
+
 ### Upgrading
-Update the container. Your stores, look and settings are kept.
+Update the container. Your stores, look and settings are kept. To use Authentik on an existing install, add the OIDC settings from the README as container variables.
 
 ## [1.2.0] - 2026-12-27
 ### New

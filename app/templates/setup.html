@@ -1,20 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Set up RegistryBoard</title><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}"></head>
+<title>Set up RegistryBoard</title><script src="{{ url_for('static', filename='mode.js') }}"></script><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}"></head>
 <body class="setup"><form method="post" class="panel">
 <h1>{{ "Choose a new password" if reset else "Set up your registry page" }}</h1>
 <p class="hint">{{ "Your stores, look and settings are kept." if reset else "You can change all of this later." }}</p>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% if not reset %}
 <fieldset class="choices"><legend>What's it for?</legend>
-{% for k, o in occasions.items() %}<label><input type="radio" name="occasion" value="{{ k }}"{{ ' checked' if (form.occasion or 'baby') == k }}><span>{{ o[3] }} {{ o[0] }}</span></label>{% endfor %}</fieldset>
+{% for k, o in occasions.items() %}<label><input type="radio" name="occasion" value="{{ k }}"{{ ' checked' if (form.occasion or 'baby') == k }}><span>{{ o.emoji }} {{ o.label }}</span></label>{% endfor %}</fieldset>
 <div class="two"><label>Page title<input name="title" value="{{ form.title }}" placeholder="The Rivera Registry" maxlength="120"></label>
 <label>Initials for the monogram<input name="initials" value="{{ form.initials }}" placeholder="J&amp;M" maxlength="5"></label></div>
 <label>Date, if there is one<input type="date" name="event_date" value="{{ form.event_date }}"></label>
 <label>Registry links, one per line<textarea name="urls" rows="4" placeholder="https://www.amazon.com/baby-reg/...&#10;https://www.target.com/gift-registry/...">{{ form.urls or urls }}</textarea>
 <small>Paste the public share link from any store. Pinterest boards show up as ideas.</small></label>
-<fieldset class="swatches"><legend>Theme</legend>{% for k, t in themes.items() %}<label><input type="radio" name="theme" value="{{ k }}"{{ ' checked' if (form.theme or 'nursery') == k }}><span style="background:{{ t.bg }};color:{{ t.ink }};border-color:{{ t.line }}"><b style="background:{{ t.accent }}"></b><b style="background:{{ t.accent2 }}"></b>{{ t.name }}</span></label>{% endfor %}</fieldset>
+<fieldset class="swatches"><legend>Theme</legend><label><input type="radio" name="theme" value=""{{ ' checked' if not form.theme }}><span class="match">Match the occasion</span></label>{% for k, t in themes.items() %}<label><input type="radio" name="theme" value="{{ k }}"{{ ' checked' if form.theme == k }}><span style="background:{{ t.bg }};color:{{ t.ink }};border-color:{{ t.line }}"><b style="background:{{ t.accent }}"></b><b style="background:{{ t.accent2 }}"></b>{{ t.name }}</span></label>{% endfor %}</fieldset>
 {% endif %}
-<div class="two"><label>Choose an admin password<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
-<label>Type it again<input type="password" name="password2" required minlength="8" autocomplete="new-password"></label></div>
+{% if sso %}<p class="note">You're signed in with {{ sso_name }}, so a password is optional. It's a backup way in.</p>{% elif sso_name %}<p class="note">Or <a href="/auth/login">sign in with {{ sso_name }}</a> first and skip the password.</p>{% endif %}
+<div class="two"><label>Choose an admin password<input type="password" name="password"{{ "" if sso else " required" }} minlength="8" autocomplete="new-password"></label>
+<label>Type it again<input type="password" name="password2"{{ "" if sso else " required" }} minlength="8" autocomplete="new-password"></label></div>
 <button class="primary">{{ "Save password" if reset else "Create my registry page" }}</button></form></body></html>
