@@ -20,7 +20,8 @@
   </div>
 </article>
 {% endmacro %}
-{% set reveal = party.popup.kind == 'reveal' %}
+{% set guess = party.popup.kind == 'guess' %}{% set reveal = guess or party.popup.kind == 'reveal' %}
+{% set who = url_for('upload', name=party.popup.photo) if party.popup.photo else '/critter/' ~ party.popup.critter ~ '.svg' %}
 {% set photo = look.photo and url_for('upload', name=look.photo) %}
 {% set header = 'centered' if look.header in ('cover', 'split') and not photo else look.header %}
 <!doctype html>
@@ -88,11 +89,15 @@
 </main>
 <footer class="wrap">{% if cfg.footer %}<p>{{ cfg.footer }}</p>{% endif %}{% if updated %}<p>Checked with the stores <time data-t="{{ updated|int }}">recently</time></p>{% endif %}</footer>
 {% if party.popup.kind != 'none' %}<dialog class="popup" id="popup" aria-labelledby="pop-h">
-  {% if reveal %}<div class="tease"><h2>{{ party.popup.tease or 'Boy or girl?' }}</h2>
+  {% if guess %}<div class="tease"><h2>{{ party.popup.tease or "Who's on the way?" }}</h2>
+    <button type="button" class="box mystery" aria-label="See who it is"><img src="{{ who }}" alt=""></button><p>Tap to see who it is</p></div>
+  {% elif reveal %}<div class="tease"><h2>{{ party.popup.tease or 'Boy or girl?' }}</h2>
     <button type="button" class="box" aria-label="Open the box to find out"><svg viewBox="0 0 160 160" aria-hidden="true"><rect x="26" y="66" width="108" height="80" rx="8" fill="var(--box)"/><rect x="70" y="66" width="20" height="80" fill="#8a4a12"/><g class="lid"><rect x="18" y="46" width="124" height="28" rx="7" fill="var(--box2)"/><rect x="70" y="46" width="20" height="28" fill="#8a4a12"/><path d="M80 46C62 46 42 38 45 24 48 12 70 16 80 46ZM80 46C98 46 118 38 115 24 112 12 90 16 80 46Z" fill="none" stroke="#8a4a12" stroke-width="8" stroke-linejoin="round"/></g></svg></button><p>Tap the box to find out</p></div>{% endif %}
   <div class="news"{{ ' hidden' if reveal }}>
-    {% if party.popup.photo %}<img src="{{ url_for('upload', name=party.popup.photo) }}" alt="">{% elif party.popup.emoji %}<span class="big" aria-hidden="true">{{ party.popup.emoji }}</span>{% endif %}
-    <h2 id="pop-h" tabindex="-1">{{ party.popup.heading or cfg.title }}</h2>
+    {% if guess %}<img class="who" src="{{ who }}" alt="">
+    {% elif party.popup.photo %}<img src="{{ url_for('upload', name=party.popup.photo) }}" alt="">{% elif party.popup.emoji %}<span class="big" aria-hidden="true">{{ party.popup.emoji }}</span>{% endif %}
+    {% if guess %}{% if party.popup.heading %}<p class="hello">{{ party.popup.heading }}</p>{% endif %}<h2 id="pop-h" class="name" tabindex="-1" aria-label="{{ party.popup.name or cfg.title }}">{% set ns = namespace(n=0) %}{% for w in (party.popup.name or cfg.title).split() %}<span aria-hidden="true">{% for c in w %}<i style="--n:{{ ns.n }}">{{ c }}</i>{% set ns.n = ns.n + 1 %}{% endfor %}</span> {% endfor %}</h2>
+    {% else %}<h2 id="pop-h" tabindex="-1">{{ party.popup.heading or cfg.title }}</h2>{% endif %}
     {% if party.popup.text %}<p>{{ party.popup.text }}</p>{% endif %}
     <button type="button" class="buy done">{{ party.popup.button or 'See the registry' }}</button>
   </div></dialog>{% endif %}

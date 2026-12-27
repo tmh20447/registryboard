@@ -76,11 +76,19 @@ function sound() {
 function openPopup() {
   const tease = pop.querySelector('.tease'), news = pop.querySelector('.news');
   pop.showModal();
+  // A picture with a clear background becomes a silhouette. A full photo would be a black square, so blur it.
+  const pic = pop.querySelector('.mystery img');
+  if (pic) pic.decode().then(() => {
+    const c = Object.assign(document.createElement('canvas'), { width: 24, height: 24 }), x = c.getContext('2d');
+    x.drawImage(pic, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data;
+    let clear = 0; for (let i = 3; i < d.length; i += 4) clear += d[i] < 40;
+    if (clear < 30) pic.parentElement.classList.add('photo');
+  }).catch(() => {});
   if (!tease) { effect(); pop.querySelector('.done').focus(); }
   const reveal = () => {
     if (!B.classList.contains('unrevealed')) return;
     pop.querySelector('.box').classList.add('open'); sound(); effect();
-    setTimeout(() => { B.classList.remove('unrevealed'); tease.hidden = true; news.hidden = false; pop.querySelector('h2[tabindex]').focus(); }, calm ? 0 : 420);
+    setTimeout(() => { B.classList.remove('unrevealed'); tease.hidden = true; news.hidden = false; pop.querySelector('h2[tabindex]').focus(); }, calm ? 0 : pic ? 1500 : 420);
   };
   pop.querySelector('.box')?.addEventListener('click', reveal, { once: true });
   pop.querySelector('.done').addEventListener('click', () => { if (!tease) sound(); pop.close(); });

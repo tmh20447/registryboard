@@ -194,7 +194,7 @@ def test_party_presets_and_page(m):
         assert r["celebrate"]["effect"] == x["celebrate"]["effect"] and r["celebrate"]["ribbon"]["style"] == x["celebrate"]["ribbon"]["style"], k
         h = m.app.test_client().get("/").text
         assert ("<dialog" in h) == (x["celebrate"]["popup"]["kind"] != "none") and 'data-play="auto"' in h
-        assert ('class="unrevealed"' in h) == k.endswith("_reveal")
+        assert ('class="unrevealed"' in h) == (x["celebrate"]["popup"]["kind"] in ("reveal", "guess"))
 
 
 def test_bad_party_values(m):
@@ -204,3 +204,15 @@ def test_bad_party_values(m):
     assert r["celebrate"]["effect"] == "none" and r["celebrate"]["color1"] == "#c93a70" and r["celebrate"]["popup"]["photo"] == ""
     assert r["look"]["gradient"]["from"] == "#ffe3ec" and r["look"]["gradient"]["angle"] == 360
     assert "&lt;b&gt;hi" in c.get("/").text
+
+
+def test_mystery_guest(m):
+    from app.critters import CRITTERS
+    import xml.dom.minidom
+    c = signup(m)
+    c.post("/api/save", json={"celebrate": {"popup": {"kind": "guess", "name": "Ada <3", "critter": "otter"}}}, headers=c.csrf)
+    h = c.get("/").text
+    assert "/critter/otter.svg" in h and 'aria-label="Ada &lt;3"' in h and h.count('style="--n:') == 5
+    for k in CRITTERS:
+        xml.dom.minidom.parseString(c.get(f"/critter/{k}.svg").data)
+    assert c.get("/critter/nope.svg").status_code == 404

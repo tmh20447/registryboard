@@ -2,7 +2,7 @@
 
 Every gift registry on one page you host yourself. Paste your share links, pick a look, and send guests one link. They see what's still needed from every store, and gifts drop off after they're bought.
 
-![Twelve themes](docs/screenshots/themes.png)
+![Themes](docs/screenshots/themes.png)
 
 ## Install
 
@@ -45,12 +45,14 @@ If a refresh fails, the last good list stays up. Store pages change, so if one s
 
 ![Pop-ups, ribbons and effects](docs/screenshots/fanfare.png)
 
-- **Themes:** Heirloom, Nursery, Wildflower, Linen, Midnight, Evergreen, Confetti, Coast, Storybook, Studio, Lullaby, Desert
+![Mystery guest](docs/screenshots/mystery.png)
+
+- **Themes:** Heirloom, Nursery, Wildflower, Linen, Midnight, Evergreen, Confetti, Coast, Storybook, Studio, Lullaby, Desert, Critter Quest
 - **Layouts:** Cards, Gallery, Shelves, Checklist, Spotlight, Polaroid
 - **Headers:** Centered, Banner, Split photo, Cover photo
 - **Mark:** a monogram in six styles, your logo, an emoji, or none
 - **Favicon:** match the mark, initials, emoji, or your own file. Phone icons and link previews are made for you.
-- **Fanfare:** seven effects, corner, sash and bow ribbons, and pop-ups, with starting points for girl, boy, twins and surprise. The reveal pop-up hides the answer until a guest taps the box. An optional sound plays on that tap.
+- **Fanfare:** seven effects, corner, sash and bow ribbons, and pop-ups, with starting points for girl, boy, twins and surprise. Two pop-ups hide the answer until a guest taps: a gift box, or a mystery silhouette that turns into a picture and a name. An optional sound plays on that tap.
 - **Background:** gradients with presets or your own colors. Text on them adjusts to stay readable.
 
 Custom CSS loads last, so it wins:

@@ -1,5 +1,6 @@
 """Settings and cache files. Everything lives as JSON in the data folder."""
 import copy, json, os, re, secrets, threading, uuid
+from .critters import CRITTERS
 from .themes import AMOUNTS, COLOR_KEYS, EFFECTS, FONTS, HEADERS, LAYOUTS, MARKS, OCCASIONS, PARTY_COLORS, POPUPS, RIBBONS, SOUNDS, THEMES
 
 DATA = os.environ.get("DATA_DIR", "/data")
@@ -17,7 +18,7 @@ DEFAULT = {
              "gradient": {"on": False, "from": "#ffe3ec", "via": "#fff5f7", "to": "#ffd0e0", "angle": 160, "shape": "linear"}},
     "celebrate": {"effect": "none", "amount": "normal", "colors": "theme", "color1": "#c93a70", "color2": "#ffc4d8", "sound": "none", "once": True,
                   "ribbon": {"style": "none", "text": "", "cards": False},
-                  "popup": {"kind": "none", "tease": "", "heading": "", "text": "", "button": "", "emoji": "🎁", "photo": ""}},
+                  "popup": {"kind": "none", "tease": "", "heading": "", "text": "", "button": "", "emoji": "🎁", "photo": "", "critter": "mossling", "name": ""}},
     "options": {"refresh_minutes": 60, "show_prices": True, "show_stores": True, "show_purchased": False, "show_filters": True,
                 "group": True, "hide_from_search": True, "buy_label": "Buy from registry", "ideas_title": "Ideas we love"},
     "sources": [], "manual": [], "overrides": {},
@@ -26,7 +27,7 @@ ENUMS = {("look", "theme"): THEMES, ("look", "layout"): LAYOUTS, ("look", "heade
          ("brand", "mode"): ("monogram", "logo", "emoji", "text"), ("favicon", "mode"): ("auto", "monogram", "emoji", "upload"),
          ("occasion",): OCCASIONS}
 ENUMS |= {("celebrate", "effect"): EFFECTS, ("celebrate", "amount"): AMOUNTS, ("celebrate", "colors"): PARTY_COLORS, ("celebrate", "sound"): SOUNDS,
-          ("celebrate", "ribbon", "style"): RIBBONS, ("celebrate", "popup", "kind"): POPUPS, ("look", "gradient", "shape"): ("linear", "radial")}
+          ("celebrate", "ribbon", "style"): RIBBONS, ("celebrate", "popup", "kind"): POPUPS, ("celebrate", "popup", "critter"): CRITTERS, ("look", "gradient", "shape"): ("linear", "radial")}
 RANGES = {"refresh_minutes": (15, 1440), "logo_size": (40, 320), "angle": (0, 360)}
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 LIMITS = {("look", "css"): 100_000, ("message",): 4000, ("footer",): 1000}

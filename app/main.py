@@ -5,6 +5,7 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 from markupsafe import Markup
 from werkzeug.security import check_password_hash, generate_password_hash
 from . import brand, config, demo, scrape, themes
+from .critters import CRITTERS
 
 VERSION = os.environ.get("APP_VERSION", "dev")
 PROXY_SECRET = os.environ.get("PROXY_SECRET", "")
@@ -329,6 +330,13 @@ def upload(name):
     return r
 
 
+@app.get("/critter/<name>.svg")
+def critter(name):
+    if name not in CRITTERS:
+        abort(404)
+    return Response(CRITTERS[name][1], mimetype="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/favicon.svg")
 def favicon_svg():
     kind, src = brand.icon_source(config.load())
@@ -373,7 +381,7 @@ def admin():
     session.setdefault("csrf", secrets.token_hex(16))
     return render_template("admin.html", csrf=session["csrf"], version=VERSION, icon=brand.version(request.cfg), boot={
         "themes": themes.THEMES, "layouts": themes.LAYOUTS, "headers": themes.HEADERS, "marks": themes.MARKS, "occasions": themes.OCCASIONS,
-        "effects": themes.EFFECTS, "amounts": themes.AMOUNTS, "sounds": themes.SOUNDS, "ribbons": themes.RIBBONS, "popups": themes.POPUPS,
+        "effects": themes.EFFECTS, "amounts": themes.AMOUNTS, "sounds": themes.SOUNDS, "ribbons": themes.RIBBONS, "popups": themes.POPUPS, "critters": {k: v[0] for k, v in CRITTERS.items()},
         "partyColors": themes.PARTY_COLORS, "gradients": themes.GRADIENTS, "parties": themes.PARTIES,
         "fonts": {k: v[:2] for k, v in themes.FONTS.items()}, "stores": sorted({s[1] for s in scrape.STORES.values()} - {"Pinterest"}),
         **state(request.cfg)})

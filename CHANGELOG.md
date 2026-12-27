@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.0] - 2026-12-27
+### New
+- **Mystery guest pop-up:** guests see a silhouette and tap it. It fills with color, and the name appears letter by letter
+- **Four original shapes:** Mossling, Teacup otter, Moon moth and Stork. You can also use your own picture: one with a clear background becomes a silhouette, and a regular photo starts out blurred
+- **Critter Quest theme:** paw prints, tall grass and framed cards, for a creature-adventure look. That makes 13 themes
+- **Mystery guest starting point** on the Fanfare tab sets all of this up in one tap
+
+### Upgrading
+Update the container. Your stores, look and settings are kept.
+
 ## [1.1.0] - 2026-12-27
 ### New
 - **Fanfare tab:** confetti, balloons, hearts, streamers, fireworks, falling stars or bubbles when the page opens, in three amounts, on every visit or only the first

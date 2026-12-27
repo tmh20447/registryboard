@@ -32,6 +32,7 @@ THEMES = {
     "studio": T("Studio", "#ffffff", "#ffffff", "#0b0b0b", "#5c5c5c", "#0b0b0b", "#ffffff", "#d7ff3e", "#0b0b0b", "grotesk", "grotesk", 0, "none"),
     "lullaby": T("Lullaby", "#efecfa", "#fbfaff", "#352c5c", "#665d8c", "#5f4bb0", "#ffffff", "#f5b8cf", "#d9d2f0", "quicksand", "nunito", 24, "clouds"),
     "desert": T("Desert", "#f6dfcf", "#fff7f1", "#4a2318", "#7d5344", "#9c3d1f", "#ffffff", "#3f7a75", "#e6c3ad", "fraunces", "dmsans", 8, "sun"),
+    "critter": T("Critter Quest", "#e6f2d5", "#fffdf2", "#25382b", "#51655a", "#2c6e4b", "#ffffff", "#e8954a", "#bcd6a2", "baloo", "nunito", 18, "tracks"),
 }
 
 COLOR_KEYS = ("bg", "surface", "ink", "muted", "accent", "accent_ink", "accent2", "line")
@@ -103,7 +104,8 @@ EFFECTS = {"none": "None", "confetti": "Confetti", "balloons": "Balloons", "hear
 AMOUNTS = {"light": "A little", "normal": "Normal", "big": "A lot"}
 SOUNDS = {"none": "No sound", "fanfare": "Trumpet fanfare", "chime": "Chime", "musicbox": "Music box"}
 RIBBONS = {"none": ("None", ""), "corner": ("Corner", "Across the top corner"), "sash": ("Sash", "Folded band under the title"), "bow": ("Bow", "Ribbon and bow across the top")}
-POPUPS = {"none": ("None", ""), "message": ("Message", "Opens with your news"), "reveal": ("Tap to reveal", "Guests open a gift box to find out")}
+POPUPS = {"none": ("None", ""), "message": ("Message", "Opens with your news"), "reveal": ("Tap to reveal", "Guests open a gift box to find out"),
+          "guess": ("Mystery guest", "Guess the shape, then the name appears")}
 PARTY_COLORS = {  # key: (label, two colours; None = follow the theme)
     "theme": ("Theme", None), "girl": ("Pink", ("#c93a70", "#ffc4d8")), "boy": ("Blue", ("#2f76c0", "#b9dcf8")),
     "both": ("Pink & blue", ("#e06a97", "#5b9fdd")), "neutral": ("Sage & honey", ("#4f6f50", "#f3cf7a")),
@@ -128,6 +130,7 @@ PARTIES = {  # one-tap starting points; every part can be changed afterwards
     "boy": ("It's a boy", _set("balloons", "boy", "corner", "It's a boy!", "message", "", "It's a boy!", "We can't wait for you to meet him.", "See the registry", "🧸", "blue")),
     "girl_reveal": ("Reveal: girl", _set("confetti", "girl", "corner", "It's a girl!", "reveal", "Boy or girl?", "It's a girl!", "We can't wait for you to meet her.", "See the registry", "🎀", "pink", sound="fanfare")),
     "boy_reveal": ("Reveal: boy", _set("confetti", "boy", "corner", "It's a boy!", "reveal", "Boy or girl?", "It's a boy!", "We can't wait for you to meet him.", "See the registry", "🧸", "blue", sound="fanfare")),
+    "guess": ("Mystery guest", _set("stars", "neutral", "none", "", "guess", "Who's on the way?", "Say hello to", "Coming soon to a crib near you.", "See the registry", "🐾", "", sound="musicbox") | {"theme": "critter"}),
     "twins": ("Twins", _set("balloons", "both", "sash", "Two on the way", "message", "", "It's twins!", "Double the love, and double the diapers.", "See the registry", "👶", "both")),
     "surprise": ("Keeping it a surprise", _set("stars", "neutral", "sash", "It's a surprise", "message", "", "Boy or girl? We're waiting too!", "We'll all find out on the big day.", "See the registry", "🐣", "honey")),
     "wedding": ("Wedding", _set("hearts", "gold", "bow", "", "none", "", "", "", "", "💍", "")),
