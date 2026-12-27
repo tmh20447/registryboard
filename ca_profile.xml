@@ -1,9 +1,9 @@
 <CommunityApplications>
   <Profile>
-**RegistryBoard** puts every gift registry on one page that you host yourself. Paste share links from any store, pick a theme, and send guests a single link.
+I'm tmh20447, a homelab hobbyist running Unraid. I build small self-hosted apps with AI assistance to fill gaps in my own setup, and share the ones that turn out useful.
 
-For help, bug reports and stores that don't read well, open an issue: https://github.com/tmh20447/registryboard/issues
+For help with any of my apps, open an issue on that app's GitHub page: https://github.com/tmh20447
   </Profile>
-  <Icon>https://raw.githubusercontent.com/tmh20447/registryboard/main/icon.png</Icon>
-  <WebPage>https://github.com/tmh20447/registryboard</WebPage>
+  <Icon>https://github.com/tmh20447.png</Icon>
+  <WebPage>https://github.com/tmh20447</WebPage>
 </CommunityApplications>
