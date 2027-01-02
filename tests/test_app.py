@@ -282,3 +282,39 @@ def test_malformed_json(m, path, body):
     before = m.config.load()
     r = c.post(f"/api/{path}", data=body, content_type="application/json", headers=c.csrf)
     assert r.status_code == 400 and r.json["error"] and m.config.load() == before
+
+
+def test_setup_token(m, monkeypatch):
+    monkeypatch.setattr(m, "SETUP_TOKEN", "s3cret")
+    c, form = m.app.test_client(), {"password": "password1", "password2": "password1"}
+    assert c.get("/setup").status_code == 403 and c.post("/setup?token=no", data=form).status_code == 403
+    assert not m.config.load()["admin"]
+    assert c.get("/setup?token=s3cret").status_code == 200
+    assert c.post("/setup?token=s3cret", data=form).headers["Location"] == "/admin"
+
+
+@pytest.mark.parametrize("size", [(900, 300), (300, 900), (60, 40), (400, 400)])
+def test_logo_holds_its_place(m, size):
+    """The space kept before the logo loads is the size it always had."""
+    from PIL import Image
+    c = signup(m)
+    b = io.BytesIO(); Image.new("RGB", size, "red").save(b, "PNG")
+    name = c.post("/api/upload", data={"file": (io.BytesIO(b.getvalue()), "a.png")}, headers=c.csrf).json["name"]
+    c.post("/api/save", json={"brand": {"mode": "logo", "logo": name}}, headers=c.csrf)
+    h, css = c.get("/").text, open("app/static/public.css").read()
+    assert f"--w:{size[0]};--h:{size[1]}" in h
+
+    def box(pg, html, load):
+        pg.route("**/*", lambda r: r.fulfill(body=b.getvalue(), content_type="image/png") if load and "/uploads/" in r.request.url else
+                 r.fulfill(body=html, content_type="text/html") if r.request.url == "http://rb.test/" else r.abort())
+        pg.goto("http://rb.test/")
+        pg.add_style_tag(content=css)
+        out = pg.evaluate("(({width:w,height:h})=>[w,h])(document.querySelector('.mark').getBoundingClientRect())")
+        pg.unroute("**/*")
+        return out
+    for w in (390, 1200):
+        with m.scrape.Browser(viewport={"width": w, "height": 900}) as pg:
+            before = box(pg, h.replace("mark logo sized", "mark logo"), True)
+            assert box(pg, h, True) == pytest.approx(before, abs=1)
+            # an undecided picture, not a broken one
+            assert box(pg, h.replace("<img class", "<canvas class", 1), False)[0] == pytest.approx(before[0], abs=1)

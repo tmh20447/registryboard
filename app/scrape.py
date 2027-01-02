@@ -290,7 +290,8 @@ def read_pinterest(url):
                 pick = im.get("474x") or im.get("736x") or im.get("orig") or next(iter(im.values()), {})
                 pid = str(o["id"])
                 pins.setdefault(pid, make("pinterest", "pin:" + pid, (o.get("grid_title") or o.get("title") or ""),
-                                          (pick or {}).get("url", ""), link=f"https://www.pinterest.com/pin/{pid}/"))
+                                          (pick or {}).get("url", ""), link=f"https://www.pinterest.com/pin/{pid}/",
+                                          w=num((pick or {}).get("width")), h=num((pick or {}).get("height"))))
             for v in o.values():
                 take(v)
         elif isinstance(o, list):

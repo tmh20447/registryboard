@@ -39,6 +39,8 @@ body:not([data-pattern=none])::before{display:block}
 .intro{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
 .mark{width:var(--size);flex:none}
 .mark.logo{width:auto;max-height:calc(var(--size)*1.6);max-width:min(100%,calc(var(--size)*3))}
+/* same size as above, worked out before the picture arrives so nothing jumps */
+.mark.logo:where(.sized){width:min(var(--w)*1px,var(--size)*3,var(--size)*1.6*var(--w)/var(--h));aspect-ratio:var(--w)/var(--h);object-fit:contain}
 .mark.emoji{width:auto;font-size:calc(var(--size)*.8);line-height:1}
 h1{font-size:clamp(2.3rem,6vw,4rem);font-weight:700}
 .subtitle{font-size:1.15rem;color:var(--page-muted);margin-top:10px;max-width:46ch;margin-inline:auto;text-wrap:pretty}
@@ -156,7 +158,7 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline}
 .ideas{border-top:1px solid var(--line);padding-top:36px;margin-bottom:40px}
 .ideas>div{columns:5 170px;column-gap:14px}
 .ideas a{display:block;break-inside:avoid;margin-bottom:14px;text-decoration:none;font-size:.9rem;line-height:1.35}
-.ideas img{width:100%;border-radius:var(--radius)}
+.ideas img{width:100%;height:auto;border-radius:var(--radius)}
 .ideas span{display:block;padding:7px 2px 0;color:var(--page-muted)}
 footer{padding:28px 0 48px;color:var(--page-muted);text-align:center;font-size:.92rem}
 footer p+p{margin-top:6px}

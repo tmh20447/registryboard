@@ -3,7 +3,7 @@
 Browsers get the SVG directly. PNG copies (phone home screens, link previews) are made with the
 same Chromium that reads the stores, then cached until the branding changes.
 """
-import base64, hashlib, html, io, math, os
+import base64, functools, hashlib, html, io, math, os
 from . import config, themes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -126,6 +126,21 @@ def data_uri(name):
     ext = name.rsplit(".", 1)[1]
     with open(os.path.join(config.UPLOADS, name), "rb") as f:
         return f"data:image/{ {'jpg': 'jpeg', 'svg': 'svg+xml', 'ico': 'x-icon'}.get(ext, ext)};base64,{base64.b64encode(f.read()).decode()}"
+
+
+@functools.lru_cache(64)  # names are content hashes, so a size never goes stale
+def _size(path):
+    from PIL import Image
+    with Image.open(path) as im:
+        return im.size
+
+
+def picture_size(name):
+    """(width, height) of an uploaded picture so the page can hold its place, or None when that isn't certain."""
+    try:
+        return _size(os.path.join(config.UPLOADS, name)) if name.endswith((".png", ".jpg", ".webp", ".gif")) else None
+    except OSError:
+        return None
 
 
 def png_icon(cfg):

@@ -54,7 +54,7 @@
 <header class="top"{% if header == 'cover' %} style="--photo:url('{{ photo }}')"{% endif %}>
   <div class="wrap">
     <div class="intro">
-      {% if brand.mode == 'logo' and brand.logo %}<img class="mark logo" src="{{ url_for('upload', name=brand.logo) }}" alt="{{ '' if brand.show_title else cfg.title }}" style="--size:{{ brand.logo_size }}px">
+      {% if brand.mode == 'logo' and brand.logo %}<img class="mark logo{{ ' sized' if logo_wh }}" src="{{ url_for('upload', name=brand.logo) }}" alt="{{ '' if brand.show_title else cfg.title }}" style="--size:{{ brand.logo_size }}px{% if logo_wh %};--w:{{ logo_wh[0] }};--h:{{ logo_wh[1] }}{% endif %}">
       {% elif brand.mode == 'emoji' %}<span class="mark emoji" style="--size:{{ brand.logo_size }}px" aria-hidden="true">{{ brand.emoji }}</span>
       {% elif brand.mode == 'monogram' %}<span class="mark" style="--size:{{ brand.logo_size }}px">{{ mark }}</span>{% endif %}
       <div class="titles">
@@ -89,7 +89,7 @@
   <p class="none" hidden>Nothing matches. <button type="button" class="clear">Clear the filters</button></p>
   {% else %}<p class="empty">{% if done %}{{ thanks }}{% elif stores %}The gift list is loading for the first time. Check back in a minute, or open a store above.{% else %}No gifts have been added yet.{% endif %}</p>{% endif %}
   {% if opt.show_purchased and done %}<section class="group done"><h2>Already bought</h2><div class="items">{% for i in done %}{{ card(i, True) }}{% endfor %}</div></section>{% endif %}
-  {% if ideas %}<section class="ideas"><h2>{{ opt.ideas_title }}</h2><div>{% for i in ideas %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer"><img src="{{ i.image }}" alt="{{ i.title or 'Idea' }}" loading="lazy" referrerpolicy="no-referrer">{% if i.title %}<span>{{ i.title }}</span>{% endif %}</a>{% endfor %}</div></section>{% endif %}
+  {% if ideas %}<section class="ideas"><h2>{{ opt.ideas_title }}</h2><div>{% for i in ideas %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer"><img src="{{ i.image }}" alt="{{ i.title or 'Idea' }}"{% if i.w and i.h %} width="{{ i.w }}" height="{{ i.h }}"{% endif %} loading="lazy" referrerpolicy="no-referrer">{% if i.title %}<span>{{ i.title }}</span>{% endif %}</a>{% endfor %}</div></section>{% endif %}
 </main>
 <footer class="wrap">{% if cfg.footer %}<p>{{ cfg.footer }}</p>{% endif %}{% if updated %}<p>Checked with the stores <time data-t="{{ updated|int }}">recently</time></p>{% endif %}</footer>
 {% if party.popup.kind != 'none' %}<dialog class="popup" id="popup" aria-labelledby="pop-h">

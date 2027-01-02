@@ -10,6 +10,7 @@ from . import auth, brand, config, demo, scrape, themes
 from .critters import CRITTERS
 
 VERSION = os.environ.get("APP_VERSION", "dev")
+SETUP_TOKEN = os.environ.get("SETUP_TOKEN", "").strip()
 PROXY_SECRET = os.environ.get("PROXY_SECRET", "")
 PROXY_USER_HEADER = os.environ.get("PROXY_USER_HEADER", "X-authentik-username")
 DEMO = os.environ.get("DEMO", "") == "1"
@@ -193,7 +194,7 @@ def page(cfg, preview=False):
     t = themes.THEMES[cfg["look"]["theme"]]
     return render_template(
         "public.html", cfg=cfg, look=cfg["look"], opt=cfg["options"], brand=cfg["brand"], groups=groups, categories=categories, details=details, date_label=cfg["date_label"] or occ["when"], thanks=cfg["thanks"] or occ["thanks"], needed=needed, done=done, ideas=ideas,
-        stores=stores, updated=updated, when=countdown(cfg), vars=Markup(theme_vars(cfg)), bg=brand.palette(cfg)["bg"], pattern=t["pattern"] if cfg["look"]["pattern"] else "none",
+        stores=stores, updated=updated, when=countdown(cfg), vars=Markup(theme_vars(cfg)), bg=brand.palette(cfg)["bg"], logo_wh=brand.picture_size(cfg["brand"]["logo"]), pattern=t["pattern"] if cfg["look"]["pattern"] else "none",
         mark=Markup(brand.mark(cfg, on=[cfg["look"]["gradient"][k] for k in ("from", "via", "to")] if cfg["look"]["gradient"]["on"] and cfg["look"]["header"] not in ("banner", "cover") else ())), version=brand.version(cfg), preview=preview,
         party=cfg["celebrate"], party_key=hashlib.sha1(repr(cfg["celebrate"]).encode()).hexdigest()[:10], play=request.args.get("play", "") if preview else "auto",
         css=Markup(cfg["look"]["css"].replace("</", "<\\/")) if preview else "",
@@ -266,6 +267,9 @@ def headers(r):
 def setup():
     cfg, error = request.cfg, ""
     sso = auth.still_allowed(session.get("oidc"))  # signed in with the provider: a password is optional
+    if SETUP_TOKEN and not sso and (throttled("setup") or not hmac.compare_digest(request.args.get("token", "").encode(), SETUP_TOKEN.encode())):
+        failed("setup")
+        return Response("Setup is locked. Open /setup?token=... with the SETUP_TOKEN from the container settings.\n", status=403, mimetype="text/plain")
     exists = os.path.exists(config.path("config.json"))
     if request.method == "POST":
         f = request.form

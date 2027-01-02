@@ -125,6 +125,7 @@ Optional: `OIDC_ONLY=true` turns the admin password off, `OIDC_NAME` changes the
 | `PROXY_SECRET` | | For forward-auth proxies instead of the login above. Lets a sign-in proxy such as Authentik open the admin. The proxy sends this in `X-RegistryBoard-Proxy` plus `X-authentik-username` |
 | `PROXY_USER_HEADER` | `X-authentik-username` | Change the user header for other proxies |
 | `TRUSTED_PROXIES` | `0` | How many reverse proxies guests come through, see below |
+| `SETUP_TOKEN` | | If set, the setup page only opens at `/setup?token=` followed by this value, so a stranger can't claim a new or reset page first |
 | `PUID` / `PGID` | `99` / `100` | Who owns the data folder |
 | `TZ` | `UTC` | Time zone for the countdown |
 | `DEMO` | | `1` shows sample gifts until you add a store |

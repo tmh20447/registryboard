@@ -3,12 +3,14 @@
 ## [1.3.2] - 2027-01-01
 ### New
 - **Trusted proxies setting:** behind a reverse proxy, set `TRUSTED_PROXIES` so wrong passwords are counted per visitor instead of for everyone together. Use 1 for one proxy, or 2 for a Cloudflare tunnel in front of Nginx Proxy Manager
+- **Setup token:** set `SETUP_TOKEN` and the setup page only opens at `/setup?token=` followed by that value, so a stranger can't claim a new or reset page first
 
 ### Fixed
 - Guests who mistype their password can no longer lock you out of the admin. The two are counted separately
 - Long words and web addresses wrap on phones instead of making the page scroll sideways
 - Link previews work in apps that check robots.txt first, and show the large picture in more of them. The page still asks search engines not to list it, unless you allow that
 - The browser bar on phones matches the theme's background
+- The header logo and Pinterest ideas hold their place while they load, so the page doesn't jump
 - Changing a password while other settings are being saved can't undo either change
 
 ### Security
