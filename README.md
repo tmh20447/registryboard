@@ -124,9 +124,12 @@ Optional: `OIDC_ONLY=true` turns the admin password off, `OIDC_NAME` changes the
 | `OIDC_...` | | Sign in with Authentik or another provider, see above |
 | `PROXY_SECRET` | | For forward-auth proxies instead of the login above. Lets a sign-in proxy such as Authentik open the admin. The proxy sends this in `X-RegistryBoard-Proxy` plus `X-authentik-username` |
 | `PROXY_USER_HEADER` | `X-authentik-username` | Change the user header for other proxies |
+| `TRUSTED_PROXIES` | `0` | How many reverse proxies guests come through, see below |
 | `PUID` / `PGID` | `99` / `100` | Who owns the data folder |
 | `TZ` | `UTC` | Time zone for the countdown |
 | `DEMO` | | `1` shows sample gifts until you add a store |
+
+**Behind a reverse proxy:** ten wrong passwords lock that address out for 15 minutes. Without `TRUSTED_PROXIES`, every visitor seems to come from the proxy and shares one count. Set it to the number of proxies that add to `X-Forwarded-For`: `1` for Nginx Proxy Manager, Caddy or Traefik alone, `2` for a Cloudflare tunnel that goes through one of those. Leave it at `0` if people open the container's port directly, because they could then fake their address.
 
 Forgot the admin password? Set a new one from the Unraid terminal. Nothing else changes:
 

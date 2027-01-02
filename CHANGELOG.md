@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.3.2] - 2027-01-01
+### New
+- **Trusted proxies setting:** behind a reverse proxy, set `TRUSTED_PROXIES` so wrong passwords are counted per visitor instead of for everyone together. Use 1 for one proxy, or 2 for a Cloudflare tunnel in front of Nginx Proxy Manager
+
+### Fixed
+- Guests who mistype their password can no longer lock you out of the admin. The two are counted separately
+- Long words and web addresses wrap on phones instead of making the page scroll sideways
+- Link previews work in apps that check robots.txt first, and show the large picture in more of them. The page still asks search engines not to list it, unless you allow that
+- The browser bar on phones matches the theme's background
+- Changing a password while other settings are being saved can't undo either change
+
+### Security
+- The sign-in cookie is only sent over https when you open the page over https
+- Links and pictures that aren't ordinary web addresses are dropped when reading a store
+- Malformed admin requests get a clear error instead of a server error
+
+### Upgrading
+Update the container. Your stores, look and settings are kept. If the page is behind a reverse proxy, add `TRUSTED_PROXIES` to the container settings. It's in the README.
+
 ## [1.3.1] - 2026-12-27
 ### Fixed
 - Signing in with Authentik or another provider now works behind an https reverse proxy without setting a public address. Link previews use https there too. The 1.3.0 fix for this only worked in testing

@@ -103,3 +103,12 @@ def test_walmart():
     r = s.parse_walmart(f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(d)}</script>', "https://www.walmart.com/registry/x")
     i, = r["items"]
     assert (i["title"], i["needed"], i["url"]) == ("Crib & more", 1, "https://www.walmart.com/ip/1")
+
+
+def test_dom_drops_odd_links():
+    card = lambda **k: {"title": "Nice gift", "image": "", "price": "$5", "link": "", "want": "", "got": "", "text": "$5", **k}
+    base = "https://shop.example.com/r/1"
+    bad, = s.from_dom([card(link="javascript:alert(1)", image="data:image/png;base64,x")], base, "x")
+    assert bad["url"] == bad["buy_url"] == base and bad["image"] == ""
+    ok, = s.from_dom([card(link="https://shop.example.com/p/2", image="//cdn.example.com/a.jpg")], base, "x")
+    assert ok["url"] == "https://shop.example.com/p/2" and ok["image"] == "https://cdn.example.com/a.jpg"

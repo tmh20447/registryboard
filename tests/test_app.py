@@ -228,3 +228,57 @@ def test_password_reset_keeps_everything(m):
     new = m.config.load()
     assert len(new["sources"]) == 1 and new["look"]["theme"] == "coast" and new["title"] == "Test & Co"
     assert c.get("/admin").status_code == 200
+
+
+def test_guest_and_admin_limits_are_separate(m):
+    c = signup(m)
+    c.post("/api/password", json={"kind": "guest", "password": "party"}, headers=c.csrf)
+    g = m.app.test_client()
+    for _ in range(10):
+        g.post("/enter", data={"password": "nope"})
+    assert b"Too many" in g.post("/enter", data={"password": "party"}).data
+    assert g.post("/login", data={"password": "password1"}).status_code == 302
+
+
+def test_limits_per_visitor_behind_proxies(m, monkeypatch):
+    signup(m)
+    c = m.app.test_client()
+    via = lambda ip, pw: c.post("/login", data={"password": pw}, headers={"X-Forwarded-For": f"6.6.6.6, {ip}, 172.18.0.5"})
+    monkeypatch.setattr(m.app.wsgi_app, "x_for", 2)
+    for _ in range(10):
+        via("203.0.113.1", "nope")
+    assert b"Too many" in via("203.0.113.1", "password1").data
+    assert via("203.0.113.2", "password1").status_code == 302
+
+
+def test_forwarded_address_is_ignored_by_default(m):
+    signup(m)
+    c = m.app.test_client()
+    for n in range(10):
+        c.post("/login", data={"password": "nope"}, headers={"X-Forwarded-For": f"203.0.113.{n}"})
+    assert b"Too many" in c.post("/login", data={"password": "password1"}, headers={"X-Forwarded-For": "203.0.113.99"}).data
+
+
+def test_cookie_secure_only_on_https(m):
+    signup(m)
+    for proto in ("http", "https"):
+        r = m.app.test_client().post("/login", data={"password": "password1"}, headers={"X-Forwarded-Proto": proto})
+        assert ("Secure" in r.headers["Set-Cookie"]) == (proto == "https")
+
+
+def test_robots_and_previews(m):
+    c = signup(m)
+    assert c.get("/robots.txt").text == "User-agent: *\nDisallow: /admin\nDisallow: /api/\n"
+    r = c.get("/")
+    assert r.headers["X-Robots-Tag"] == "noindex, nofollow"
+    assert 'property="og:type" content="website"' in r.text and 'property="og:url" content="http://localhost/"' in r.text and "summary_large_image" in r.text
+    assert f'name="theme-color" content="{themes.THEMES["coast"]["bg"]}"' in r.text
+
+
+@pytest.mark.parametrize("path,body", [("save", "{"), ("save", "[]"), ("save", '{"sources": [1]}'), ("save", '{"manual": ["x"]}'), ("save", '{"sources": [{"url": "https://a.example/", "id": [1]}]}'),
+                                       ("preview", "nope"), ("test", "null"), ("test", '{"url": "https://a.example/", "selectors": "x"}'), ("password", "[]"), ("password", '{"kind": "guest", "password": 5}')])
+def test_malformed_json(m, path, body):
+    c = signup(m)
+    before = m.config.load()
+    r = c.post(f"/api/{path}", data=body, content_type="application/json", headers=c.csrf)
+    assert r.status_code == 400 and r.json["error"] and m.config.load() == before

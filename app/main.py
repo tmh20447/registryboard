@@ -1,7 +1,8 @@
 """RegistryBoard: every gift registry on one page you host yourself."""
 import copy, hashlib, hmac, io, logging, os, re, secrets, threading, time
 from datetime import date, datetime
-from flask import Flask, Response, abort, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
+from flask import Flask, Response, abort, jsonify, make_response, redirect, render_template, request, send_file, send_from_directory, session, url_for
+from flask.sessions import SecureCookieSessionInterface
 from markupsafe import Markup
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -12,6 +13,8 @@ VERSION = os.environ.get("APP_VERSION", "dev")
 PROXY_SECRET = os.environ.get("PROXY_SECRET", "")
 PROXY_USER_HEADER = os.environ.get("PROXY_USER_HEADER", "X-authentik-username")
 DEMO = os.environ.get("DEMO", "") == "1"
+_hops = os.environ.get("TRUSTED_PROXIES", "").strip()
+TRUSTED_PROXIES = int(_hops) if re.fullmatch(r"[0-9]", _hops) else 0  # proxies in front that add to X-Forwarded-For
 log = logging.getLogger("registryboard")
 # waitress drops X-Forwarded-Proto unless told not to, and ProxyFix needs it to build https links.
 SERVER = dict(host="0.0.0.0", port=8080, threads=8, ident=None, clear_untrusted_proxy_headers=False)
@@ -19,10 +22,20 @@ SERVER = dict(host="0.0.0.0", port=8080, threads=8, ident=None, clear_untrusted_
 app = Flask(__name__)
 app.config.update(MAX_CONTENT_LENGTH=12 * 1024 * 1024, SESSION_COOKIE_NAME="registryboard", SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_HTTPONLY=True, PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 30)
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1, x_host=0)  # so links are https behind a proxy
+# x_proto makes links https behind a proxy. x_for stays off unless asked for, since anyone can send that header.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=TRUSTED_PROXIES, x_proto=1, x_host=0)
 app.json.sort_keys = False
 app.jinja_env.policies["json.dumps_kwargs"] = {"sort_keys": False}
 app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
+
+
+class Sessions(SecureCookieSessionInterface):
+    """Mark the cookie Secure on https, and leave it usable on a plain http home network."""
+    def get_cookie_secure(self, app):
+        return request.is_secure
+
+
+app.session_interface = Sessions()
 
 wake, running = threading.Event(), threading.Event()
 previews, fails = {}, {}
@@ -180,7 +193,7 @@ def page(cfg, preview=False):
     t = themes.THEMES[cfg["look"]["theme"]]
     return render_template(
         "public.html", cfg=cfg, look=cfg["look"], opt=cfg["options"], brand=cfg["brand"], groups=groups, categories=categories, details=details, date_label=cfg["date_label"] or occ["when"], thanks=cfg["thanks"] or occ["thanks"], needed=needed, done=done, ideas=ideas,
-        stores=stores, updated=updated, when=countdown(cfg), vars=Markup(theme_vars(cfg)), pattern=t["pattern"] if cfg["look"]["pattern"] else "none",
+        stores=stores, updated=updated, when=countdown(cfg), vars=Markup(theme_vars(cfg)), bg=brand.palette(cfg)["bg"], pattern=t["pattern"] if cfg["look"]["pattern"] else "none",
         mark=Markup(brand.mark(cfg, on=[cfg["look"]["gradient"][k] for k in ("from", "via", "to")] if cfg["look"]["gradient"]["on"] and cfg["look"]["header"] not in ("banner", "cover") else ())), version=brand.version(cfg), preview=preview,
         party=cfg["celebrate"], party_key=hashlib.sha1(repr(cfg["celebrate"]).encode()).hexdigest()[:10], play=request.args.get("play", "") if preview else "auto",
         css=Markup(cfg["look"]["css"].replace("</", "<\\/")) if preview else "",
@@ -198,12 +211,17 @@ def is_admin(cfg):
     return via_proxy() or auth.still_allowed(session.get("oidc")) or bool(not auth.ONLY and cfg["admin"] and session.get("admin") == cfg["admin"][-16:])
 
 
-def throttled():
-    now, ip = time.time(), request.remote_addr
+def throttled(kind):
+    """Counted per sign-in form, so guests mistyping their password can't lock the admin out."""
+    now, who = time.time(), (kind, request.remote_addr)
     if len(fails) > 5000:
         fails.clear()
-    fails[ip] = [t for t in fails.get(ip, []) if now - t < 900]
-    return len(fails[ip]) >= 10
+    fails[who] = [t for t in fails.get(who, []) if now - t < 900]
+    return len(fails[who]) >= 10
+
+
+def failed(kind):
+    fails.setdefault((kind, request.remote_addr), []).append(time.time())
 
 
 @app.before_request
@@ -291,13 +309,13 @@ def login():
     if auth.ONLY:
         return redirect(url_for("oidc_login"))
     if request.method == "POST":
-        if throttled():
+        if throttled("admin"):
             error = "Too many tries. Wait 15 minutes."
         elif check_password_hash(cfg["admin"], request.form.get("password", "")):
             sign_in(cfg)
             return redirect(url_for("admin"))
         else:
-            fails[request.remote_addr].append(time.time())
+            failed("admin")
             error = "That password isn't right."
     return render_template("gate.html", kind="admin", cfg=cfg, vars=Markup(theme_vars(cfg)), error=error, version=brand.version(cfg), sso=auth.NAME if auth.on() else ""), 401 if error else 200
 
@@ -340,14 +358,14 @@ def auth_failed(msg):
 @app.post("/enter")
 def enter():
     cfg = request.cfg
-    if throttled():
+    if throttled("guest"):
         error = "Too many tries. Wait 15 minutes."
     elif not cfg["guest"] or check_password_hash(cfg["guest"], request.form.get("password", "")):
         session.permanent = True
         session["guest"] = cfg["guest"][-16:]
         return redirect(url_for("home"))
     else:
-        fails[request.remote_addr].append(time.time())
+        failed("guest")
         error = "That password isn't right."
     return render_template("gate.html", kind="guest", cfg=cfg, vars=Markup(theme_vars(cfg)), error=error, version=brand.version(cfg)), 401
 
@@ -420,7 +438,8 @@ def share():
 
 @app.get("/robots.txt")
 def robots():
-    return Response("User-agent: *\nDisallow: /" + ("" if request.cfg["options"]["hide_from_search"] else "admin") + "\n", mimetype="text/plain")
+    # The page itself stays crawlable: search engines have to read it to see noindex, and chat apps to make a preview.
+    return Response("User-agent: *\nDisallow: /admin\nDisallow: /api/\n", mimetype="text/plain")
 
 
 @app.get("/health")
@@ -455,14 +474,27 @@ def state(cfg):
             "items": [{k: i.get(k) for k in keep} for i in gifts + ideas]}
 
 
+def malformed():
+    abort(make_response(jsonify(error="That request wasn't in the right format."), 400))
+
+
+def json_body():
+    body = request.get_json(silent=True)
+    return body if isinstance(body, dict) else malformed()
+
+
 def edited(cfg, body):
     cfg = config.merge(cfg, body)
-    if "sources" in body:
-        cfg["sources"] = config.clean_sources(body["sources"], cfg["sources"])
-    if "manual" in body:
-        cfg["manual"] = config.clean_manual(body["manual"])
-    if "overrides" in body:
-        cfg["overrides"] = config.clean_overrides(body["overrides"])
+    try:
+        if "sources" in body:
+            cfg["sources"] = config.clean_sources(body["sources"], cfg["sources"])
+        if "manual" in body:
+            cfg["manual"] = config.clean_manual(body["manual"])
+        if "overrides" in body:
+            cfg["overrides"] = config.clean_overrides(body["overrides"])
+    except (AttributeError, TypeError, ValueError):
+        log.warning("couldn't use the settings that were sent", exc_info=True)
+        malformed()
     return cfg
 
 
@@ -473,7 +505,7 @@ def api_state():
 
 @app.post("/api/save")
 def api_save():
-    body = request.get_json()
+    body = json_body()
     with config.LOCK:
         old = config.load()
         new = edited(copy.deepcopy(old), body)
@@ -493,7 +525,7 @@ def api_refresh():
 
 @app.post("/api/test")
 def api_test():
-    src = (config.clean_sources([request.get_json()]) or [None])[0]
+    src = next(iter(edited(config.DEFAULT, {"sources": [json_body()]})["sources"]), None)
     if not src:
         return jsonify(error="Enter a full web address starting with https://"), 400
     try:
@@ -508,7 +540,7 @@ def api_test():
 
 @app.post("/api/preview")
 def api_preview():
-    previews[session["csrf"]] = edited(copy.deepcopy(request.cfg), request.get_json())
+    previews[session["csrf"]] = edited(copy.deepcopy(request.cfg), json_body())
     while len(previews) > 20:
         previews.pop(next(iter(previews)))
     return jsonify(ok=True)
@@ -550,20 +582,23 @@ def api_upload():
 
 @app.post("/api/password")
 def api_password():
-    b = request.get_json()
-    cfg = config.load()
-    if b.get("kind") == "guest":
-        pw = b.get("password", "")
-        cfg["guest"] = generate_password_hash(pw) if pw else ""
-    else:
-        if not via_proxy() and not auth.still_allowed(session.get("oidc")) and not check_password_hash(cfg["admin"], b.get("current", "")):
-            return jsonify(error="The current password isn't right."), 400
-        if len(b.get("password", "")) < 8:
-            return jsonify(error="Use at least 8 characters."), 400
-        cfg["admin"] = generate_password_hash(b["password"])
-        if "oidc" not in session:
-            session["admin"] = cfg["admin"][-16:]
-    config.save(cfg)
+    b = json_body()
+    pw, current = b.get("password") or "", b.get("current") or ""
+    if not isinstance(pw, str) or not isinstance(current, str):
+        malformed()
+    with config.LOCK:  # so a save at the same moment can't undo this
+        cfg = config.load()
+        if b.get("kind") == "guest":
+            cfg["guest"] = generate_password_hash(pw) if pw else ""
+        else:
+            if not via_proxy() and not auth.still_allowed(session.get("oidc")) and not check_password_hash(cfg["admin"], current):
+                return jsonify(error="The current password isn't right."), 400
+            if len(pw) < 8:
+                return jsonify(error="Use at least 8 characters."), 400
+            cfg["admin"] = generate_password_hash(pw)
+            if "oidc" not in session:
+                session["admin"] = cfg["admin"][-16:]
+        config.save(cfg)
     return jsonify(ok=True, guest_locked=bool(cfg["guest"]))
 
 

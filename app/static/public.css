@@ -12,6 +12,10 @@ h1,h2{font-family:var(--font-head);line-height:1.1;text-wrap:balance;letter-spac
 .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-ink);padding:10px 16px;z-index:9}
 .skip:focus{left:8px;top:8px}
 
+/* long words and pasted links wrap instead of widening the page on a phone */
+:is(h1,h2,.subtitle,.when,.badge,.message,.details dt,.stores a,.facts,.ideas span,.ribbon span,.popup,footer){overflow-wrap:anywhere}
+:is(.titles,.details>div,.stores a){min-width:0;max-width:100%}
+
 /* backdrop pattern: one masked layer, tinted by the theme */
 body::before{content:"";position:absolute;inset:0 0 auto;height:min(760px,100%);z-index:-1;background:var(--accent2);opacity:.3;pointer-events:none;display:none;
   --fade:linear-gradient(#000 60%,transparent);--clear:linear-gradient(#000,#000);

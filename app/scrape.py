@@ -526,6 +526,15 @@ DOM_JS = r"""(sel) => {
 }"""
 
 
+def http_url(base, u):
+    """A full http(s) address, or nothing: a page can hold javascript: and data: links too."""
+    try:
+        u = urljoin(base, u.strip()) if u and u.strip() else ""
+    except ValueError:
+        return ""
+    return u if re.match(r"https?://", u, re.I) else ""
+
+
 def from_dom(cards, base, key):
     items = {}
     for c in cards:
@@ -537,8 +546,8 @@ def from_dom(cards, base, key):
             want = num(c["want"]) or want
         if c["got"]:
             got, known = num(c["got"]) or 0, True
-        it = make(key, uid(key, c["link"], title), title, c["image"], price_str(c["price"]) or price_str(c["text"]) if
-                  PRICE_RE.search(c["text"]) or c["price"] else "", want, got, c["link"], base)
+        it = make(key, uid(key, c["link"], title), title, http_url(base, c["image"]), price_str(c["price"]) or price_str(c["text"]) if
+                  PRICE_RE.search(c["text"]) or c["price"] else "", want, got, http_url(base, c["link"]), base)
         it["_known"] = known
         items[it["id"]] = it
     return list(items.values())

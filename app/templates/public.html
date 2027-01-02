@@ -31,10 +31,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{{ cfg.title }}</title>
 <meta name="description" content="{{ cfg.subtitle or 'Everything still needed, from every store, on one page.' }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ url_for('home', _external=True) }}">
 <meta property="og:title" content="{{ cfg.title }}">
 <meta property="og:description" content="{{ cfg.subtitle or 'Everything still needed, from every store, on one page.' }}">
 <meta property="og:image" content="{{ url_for('share', _external=True, v=version) }}">
-<meta name="theme-color" content="{{ look.colors.bg or '' }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="{{ bg }}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v={{ version }}">
 <link rel="alternate icon" href="/icon.png?v={{ version }}">
 <link rel="apple-touch-icon" href="/icon.png?v={{ version }}">
